@@ -47,6 +47,7 @@
   --chart-8: oklch(70.4% 0.14 182.503); /* teal-500 */
   --chart-9: oklch(76.9% 0.188 70.08); /* amber-500 */
   --chart-10: oklch(58.5% 0.233 277.117); /* indigo-500 */
+  --chart-tooltip: oklch(27.9% 0.041 260.031 / 0.9); /* slate-800 / 90% */
 }
 
 /* inline：把取值直接内联进工具类，token 的真实值只存在上面的 :root 一处 */
