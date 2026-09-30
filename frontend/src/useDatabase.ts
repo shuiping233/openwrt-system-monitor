@@ -1,6 +1,5 @@
-import { computed } from "vue";
 import { db } from "./utils/db";
-import type { HistoryRecord, UserSetting } from "./model";
+import type { HistoryRecord } from "./model";
 
 export function useDatabase() {
   // ================= 配置 =================
