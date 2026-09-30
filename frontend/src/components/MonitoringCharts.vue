@@ -17,6 +17,8 @@ import type { DynamicApiResponse, StorageData } from "../model";
 import { TimeRanges } from "../model";
 import { normalizeToBytes, formatIOBytes, formatMetric, covertDataBytes } from "../utils/convert";
 import { useSettings } from "../useSettings";
+import SectionHeader from "./ui/SectionHeader.vue";
+import ChartCard from "./ui/ChartCard.vue";
 
 // 注册 ECharts 组件
 use([
@@ -893,6 +895,11 @@ watch(
 
 // ================= UI 交互 =================
 
+const updateChartRange = (key: string, value: number) => {
+  chartStates[key] = { range: value };
+  handleRangeChange(key);
+};
+
 const handleRangeChange = async (key: string) => {
   if (key === "network_total") await loadNetworkTotalHistory();
   else if (key === "network_pppoe_wan") await loadNetworkPppoeWanHistory();
@@ -1004,181 +1011,97 @@ onMounted(async () => {
 
     <!-- 基本指标分类 -->
     <div>
-      <div
-        @click="toggleAccordion('basic')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+      <SectionHeader
+        :model-value="uiState.accordions.basic"
+        @update:model-value="toggleAccordion('basic')"
       >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">基本指标</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.basic }"
-          >▼</span
-        >
-      </div>
+        基本指标
+      </SectionHeader>
       <div v-show="uiState.accordions.basic" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div
+        <ChartCard
           v-for="[key, opt] in getBasicCharts"
           :key="key"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-4 relative group"
-        >
-          <select
-            :value="chartStates[key]?.range || globalTimeRange"
-            @change="
-              (e) => {
-                chartStates[key] = { range: Number((e.target as HTMLSelectElement).value) };
-                handleRangeChange(key);
-              }
-            "
-            class="absolute top-6 right-16 z-10 bg-slate-900 border border-slate-600 text-xs text-slate-300 px-2 py-1 rounded outline-none opacity-100 transition-opacity"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-          <v-chart :option="opt" :autoresize="true" style="height: 320px" />
-        </div>
+          :option="opt"
+          :range="chartStates[key]?.range || globalTimeRange"
+          @update:range="updateChartRange(key, $event)"
+        />
       </div>
     </div>
 
     <!-- CPU 分类 -->
     <div>
-      <div
-        @click="toggleAccordion('cpu')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+      <SectionHeader
+        :model-value="uiState.accordions.cpu"
+        @update:model-value="toggleAccordion('cpu')"
       >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">CPU</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.cpu }"
-          >▼</span
-        >
-      </div>
+        CPU
+      </SectionHeader>
       <div v-show="uiState.accordions.cpu" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div
+        <ChartCard
           v-for="[key, opt] in getCpuCoreCharts"
           :key="key"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-4 relative group"
-        >
-          <select
-            :value="chartStates[key]?.range || globalTimeRange"
-            @change="
-              (e) => {
-                chartStates[key] = { range: Number((e.target as HTMLSelectElement).value) };
-                handleRangeChange(key);
-              }
-            "
-            class="absolute top-6 right-16 z-10 bg-slate-900 border border-slate-600 text-xs text-slate-300 px-2 py-1 rounded outline-none opacity-100 transition-opacity"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-          <v-chart :option="opt" :autoresize="true" style="height: 320px" />
-        </div>
+          :option="opt"
+          :range="chartStates[key]?.range || globalTimeRange"
+          @update:range="updateChartRange(key, $event)"
+        />
       </div>
     </div>
 
     <!-- 内存分类 -->
     <div>
-      <div
-        @click="toggleAccordion('memory')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+      <SectionHeader
+        :model-value="uiState.accordions.memory"
+        @update:model-value="toggleAccordion('memory')"
       >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">内存</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.memory }"
-          >▼</span
-        >
-      </div>
+        内存
+      </SectionHeader>
       <div v-show="uiState.accordions.memory" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div
+        <ChartCard
           v-for="[key, opt] in getMemoryCharts"
           :key="key"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-4 relative group"
-        >
-          <select
-            :value="chartStates[key]?.range || globalTimeRange"
-            @change="
-              (e) => {
-                chartStates[key] = { range: Number((e.target as HTMLSelectElement).value) };
-                handleRangeChange(key);
-              }
-            "
-            class="absolute top-6 right-16 z-10 bg-slate-900 border border-slate-600 text-xs text-slate-300 px-2 py-1 rounded outline-none opacity-100 transition-opacity"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-          <v-chart :option="opt" :autoresize="true" style="height: 320px" />
-        </div>
+          :option="opt"
+          :range="chartStates[key]?.range || globalTimeRange"
+          @update:range="updateChartRange(key, $event)"
+        />
       </div>
     </div>
 
     <!-- 网络分类 -->
     <div>
-      <div
-        @click="toggleAccordion('network')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+      <SectionHeader
+        :model-value="uiState.accordions.network"
+        @update:model-value="toggleAccordion('network')"
       >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">网络</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.network }"
-          >▼</span
-        >
-      </div>
+        网络
+      </SectionHeader>
       <div v-show="uiState.accordions.network" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div
+        <ChartCard
           v-for="[key, opt] in getNetworkCharts"
           :key="key"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-4 relative group lg:col-span-2"
-        >
-          <select
-            :value="chartStates[key]?.range || globalTimeRange"
-            @change="
-              (e) => {
-                chartStates[key] = { range: Number((e.target as HTMLSelectElement).value) };
-                handleRangeChange(key);
-              }
-            "
-            class="absolute top-6 right-16 z-10 bg-slate-900 border border-slate-600 text-xs text-slate-300 px-2 py-1 rounded outline-none opacity-100 transition-opacity"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-          <v-chart :option="opt" :autoresize="true" style="height: 320px" />
-        </div>
+          :option="opt"
+          :range="chartStates[key]?.range || globalTimeRange"
+          wide
+          @update:range="updateChartRange(key, $event)"
+        />
       </div>
     </div>
 
     <!-- 存储分类 -->
     <div>
-      <div
-        @click="toggleAccordion('storage')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+      <SectionHeader
+        :model-value="uiState.accordions.storage"
+        @update:model-value="toggleAccordion('storage')"
       >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">存储</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.storage }"
-          >▼</span
-        >
-      </div>
+        存储
+      </SectionHeader>
       <div v-show="uiState.accordions.storage" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div
+        <ChartCard
           v-for="[key, opt] in getStorageCharts"
           :key="key"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-4 relative group"
-        >
-          <select
-            :value="chartStates[key]?.range || globalTimeRange"
-            @change="
-              (e) => {
-                chartStates[key] = { range: Number((e.target as HTMLSelectElement).value) };
-                handleRangeChange(key);
-              }
-            "
-            class="absolute top-6 right-16 z-10 bg-slate-900 border border-slate-600 text-xs text-slate-300 px-2 py-1 rounded outline-none opacity-100 transition-opacity"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-          <v-chart :option="opt" :autoresize="true" style="height: 320px" />
-        </div>
+          :option="opt"
+          :range="chartStates[key]?.range || globalTimeRange"
+          @update:range="updateChartRange(key, $event)"
+        />
       </div>
     </div>
   </div>
