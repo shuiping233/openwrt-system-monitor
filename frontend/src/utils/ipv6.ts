@@ -10,7 +10,7 @@ export function compressIPv6(full: string): string {
     const left = parts[0] ? parts[0].split(":") : [];
     const right = parts[1] ? parts[1].split(":") : [];
     const missingCount = 8 - (left.length + right.length);
-    const middle = new Array(missingCount).fill("0");
+    const middle = Array.from({ length: missingCount }, () => "0");
     normalized = [...left, ...middle, ...right].join(":");
   }
 
