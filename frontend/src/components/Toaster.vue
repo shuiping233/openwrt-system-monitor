@@ -11,10 +11,10 @@ const { list, removeToast } = useToast();
         v-for="item in list"
         :key="item.id"
         :class="[
-          'pointer-events-auto bg-slate-800 border border-slate-700 shadow-lg rounded-lg p-4 flex items-center min-w-75 max-w-md cursor-pointer transition-all',
+          'pointer-events-auto bg-card border border-border shadow-lg rounded-lg p-4 flex items-center min-w-75 max-w-md cursor-pointer transition-all',
           {
-            'border-l-4 border-l-green-500': item.type === 'success',
-            'border-l-4 border-l-red-500': item.type === 'error',
+            'border-l-4 border-l-success': item.type === 'success',
+            'border-l-4 border-l-destructive-soft': item.type === 'error',
           },
         ]"
         @click="removeToast(item.id)"
@@ -22,7 +22,7 @@ const { list, removeToast } = useToast();
         <div class="mr-3 shrink-0">
           <svg
             v-if="item.type === 'success'"
-            class="w-5 h-5 text-green-500"
+            class="w-5 h-5 text-success"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -36,7 +36,7 @@ const { list, removeToast } = useToast();
           </svg>
           <svg
             v-else
-            class="w-5 h-5 text-red-500"
+            class="w-5 h-5 text-destructive-soft"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
@@ -54,7 +54,10 @@ const { list, removeToast } = useToast();
           <p class="text-sm font-medium text-white">{{ item.message }}</p>
         </div>
 
-        <button @click.stop="removeToast(item.id)" class="ml-2 text-slate-400 hover:text-white">
+        <button
+          @click.stop="removeToast(item.id)"
+          class="ml-2 text-muted-foreground hover:text-white"
+        >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
               stroke-linecap="round"
