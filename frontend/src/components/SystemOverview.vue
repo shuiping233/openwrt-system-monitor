@@ -3,6 +3,7 @@ import { reactive } from "vue";
 import type { DynamicApiResponse, StaticApiResponse } from "../model";
 import { formatMetric, formatValue } from "../utils/convert";
 import SectionHeader from "./ui/SectionHeader.vue";
+import ProgressBar from "./ui/ProgressBar.vue";
 
 // 定义组件接收的 props
 interface Props {
@@ -72,12 +73,7 @@ const uiState = reactive({
         </div>
 
         <!-- CPU 使用率进度条 -->
-        <div class="h-1 bg-slate-700 mt-3 rounded-full overflow-hidden">
-          <div
-            class="h-full bg-violet-500 transition-all duration-500"
-            :style="{ width: data.dynamic.cpu.total.usage.value + '%' }"
-          ></div>
-        </div>
+        <ProgressBar class="mt-3" tone="violet" :value="data.dynamic.cpu.total.usage.value" />
       </div>
 
       <!-- Memory -->
@@ -110,12 +106,7 @@ const uiState = reactive({
           </div>
         </div>
 
-        <div class="h-1 bg-slate-700 mt-3 rounded-full overflow-hidden">
-          <div
-            class="h-full bg-blue-500 transition-all duration-500"
-            :style="{ width: data.dynamic.memory.used_percent.value + '%' }"
-          ></div>
-        </div>
+        <ProgressBar class="mt-3" :value="data.dynamic.memory.used_percent.value" />
       </div>
 
       <!-- Network In -->
@@ -264,12 +255,13 @@ const uiState = reactive({
               <span class="font-mono">{{ formatMetric(dev.used.value, dev.used.unit) }}</span>
             </div>
           </div>
-          <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden mt-2">
-            <div
-              class="h-full bg-cyan-500 transition-all duration-500"
-              :style="{ width: Math.min(dev.used_percent.value, 100) + '%' }"
-            ></div>
-          </div>
+          <ProgressBar
+            class="mt-2"
+            size="md"
+            track="background"
+            tone="cyan"
+            :value="dev.used_percent.value"
+          />
         </div>
       </div>
     </div>
@@ -292,12 +284,13 @@ const uiState = reactive({
               >{{ formatValue(core.usage.value, core.usage.unit) }}%</span
             >
           </div>
-          <div class="h-1.5 bg-slate-900 rounded-full overflow-hidden mb-2">
-            <div
-              class="h-full bg-violet-500 transition-all duration-500"
-              :style="{ width: Math.min(core.usage.value, 100) + '%' }"
-            ></div>
-          </div>
+          <ProgressBar
+            class="mb-2"
+            size="md"
+            track="background"
+            tone="violet"
+            :value="core.usage.value"
+          />
           <div v-if="core.temperature.value > 0" class="text-xs text-slate-500 mt-2">
             温度: {{ formatValue(core.temperature.value, core.temperature.unit) }}°C
           </div>

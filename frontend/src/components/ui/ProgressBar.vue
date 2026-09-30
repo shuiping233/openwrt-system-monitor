@@ -5,11 +5,17 @@ const props = withDefaults(
   defineProps<{
     value: number;
     max?: number;
+    size?: "sm" | "md";
     track?: "secondary" | "background";
     tone?: "primary" | "violet" | "cyan";
   }>(),
-  { max: 100, track: "secondary", tone: "primary" },
+  { max: 100, size: "sm", track: "secondary", tone: "primary" },
 );
+
+const sizeClass = {
+  sm: "h-1",
+  md: "h-1.5",
+};
 
 const trackClass = {
   secondary: "bg-secondary",
@@ -26,7 +32,7 @@ const percent = `${Math.min(100, Math.max(0, (props.value / props.max) * 100))}%
 </script>
 
 <template>
-  <div :class="cn('h-1 rounded-full overflow-hidden', trackClass[props.track])">
+  <div :class="cn(sizeClass[props.size], 'rounded-full overflow-hidden', trackClass[props.track])">
     <div
       :class="cn('h-full w-[var(--progress)] transition-all duration-500', toneClass[props.tone])"
       :style="{ '--progress': percent }"
