@@ -13,7 +13,13 @@ import {
 } from "echarts/components";
 import type { EChartsOption } from "echarts";
 import { useDatabase } from "../useDatabase";
-import type { DynamicApiResponse, StorageData } from "../model";
+import type {
+  ConnectionApiResponse,
+  DynamicApiResponse,
+  HistoryRecord,
+  StaticApiResponse,
+  StorageData,
+} from "../model";
 import { TimeRanges } from "../model";
 import { normalizeToBytes, formatIOBytes, formatMetric, covertDataBytes } from "../utils/convert";
 import { useSettings } from "../useSettings";
@@ -36,8 +42,8 @@ use([
 const props = defineProps<{
   data: {
     dynamic: DynamicApiResponse;
-    static: any;
-    connection: any;
+    static: StaticApiResponse;
+    connection: ConnectionApiResponse;
   };
 }>();
 
@@ -394,7 +400,7 @@ function filterDataByTimeRange(data: [number, number][], range: number): [number
 
 const loadHistoryAndRender = async (key: string) => {
   const range = chartStates[key]?.range || globalTimeRange.value;
-  const data = await getHistory(key as any, range);
+  const data = await getHistory(key as HistoryRecord["metric"], range);
 
   let seriesData: [number, number][];
   const isIO = ["network_in", "network_out", "storage_io", "storage_total_io"].includes(key);
@@ -418,7 +424,7 @@ const loadHistoryAndRenderMultiSeries = async (
   label: string,
 ) => {
   const range = chartStates[chartKey]?.range || globalTimeRange.value;
-  const data = await getHistory(metric as any, range);
+  const data = await getHistory(metric as HistoryRecord["metric"], range);
 
   const seriesData = data
     .filter((item) => item.label === label)
@@ -574,10 +580,7 @@ const loadStorageSpaceHistory = async (dev: string) => {
     .filter((item) => item.label === dev)
     .map((item) => [item.timestamp, item.value] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && (option.series as any)[0]) {
-    (option.series as any)[0].data = seriesData;
-  }
+  setSeriesData(chartKey, 0, seriesData);
 };
 
 // ================= 动态初始化图表 =================
