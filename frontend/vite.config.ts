@@ -25,7 +25,6 @@ export default defineConfig({
       "shadcn/require-static-classes": "error",
     },
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: ["**/*.vue"], // 让 Oxlint 跳过 .vue，避免无效警告
   },
   plugins: [
     vue(),
