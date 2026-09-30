@@ -84,15 +84,15 @@ watch(
     >
       <!-- 模态框主体 -->
       <div
-        class="bg-slate-800 rounded-xl border border-slate-700 w-full max-w-lg shadow-2xl relative transform transition-all max-h-[70vh] flex flex-col"
+        class="bg-card rounded-xl border border-border w-full max-w-lg shadow-2xl relative transform transition-all max-h-[70vh] flex flex-col"
         @click.stop
       >
         <!-- 头部: 标题 + 关闭按钮 (右上角 X) -->
-        <div class="flex justify-between items-center px-6 py-4 border-b border-slate-700 shrink-0">
+        <div class="flex justify-between items-center px-6 py-4 border-b border-border shrink-0">
           <h2 class="text-xl font-bold text-white">系统设置</h2>
           <button
             @click="emit('update:isOpen', false)"
-            class="text-slate-400 hover:text-white transition-colors p-1 rounded hover:bg-slate-700"
+            class="text-muted-foreground hover:text-white transition-colors p-1 rounded hover:bg-secondary"
             title="关闭 (Esc)"
           >
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -110,14 +110,14 @@ watch(
         <div class="px-6 py-6 space-y-6 overflow-y-auto">
           <!-- 分类 1: 历史数据监控 -->
           <div>
-            <h3 class="text-lg font-bold text-blue-400 mb-1 pb-2 border-b border-slate-700">
+            <h3 class="text-lg font-bold text-info mb-1 pb-2 border-b border-border">
               历史数据监控
             </h3>
 
             <div class="mt-4 space-y-4">
               <!-- 配置 : 启用数据保存功能 -->
               <div class="flex justify-between items-center">
-                <label class="text-slate-300 text-sm">启用历史图表数据记录</label>
+                <label class="text-secondary-foreground text-sm">启用历史图表数据记录</label>
                 <AppSwitch
                   :model-value="settings.enable_metric_record"
                   @update:model-value="toggleMetricRecord"
@@ -127,7 +127,7 @@ watch(
               <div class="flex justify-between items-center">
                 <label
                   class="text-sm"
-                  :class="settings.enable_metric_record ? 'text-slate-300' : 'text-slate-500'"
+                  :class="settings.enable_metric_record ? 'text-secondary-foreground' : 'text-subtle-foreground'"
                 >
                   数据保留天数
                 </label>
@@ -141,18 +141,18 @@ watch(
                   class="border rounded px-3 py-1.5 w-24 outline-none transition-colors"
                   :class="
                     settings.enable_metric_record
-                      ? 'bg-slate-900 border-slate-600 text-white focus:border-blue-500'
-                      : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'
+                      ? 'bg-background border-input text-white focus:border-primary-soft'
+                      : 'bg-card border-border text-subtle-foreground cursor-not-allowed'
                   "
                 />
               </div>
-              <p class="text-xs text-slate-500">超过此天数的历史图表数据将被自动清理。</p>
+              <p class="text-xs text-subtle-foreground">超过此天数的历史图表数据将被自动清理。</p>
 
               <!-- 配置 : 清空所有数据 -->
               <div>
                 <button
                   @click="handleClear"
-                  class="w-full mt-2 bg-red-600 hover:bg-red-500 text-white py-2 rounded transition-colors text-sm font-semibold flex items-center justify-center gap-2"
+                  class="w-full mt-2 bg-destructive hover:bg-destructive-soft text-white py-2 rounded transition-colors text-sm font-semibold flex items-center justify-center gap-2"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -176,14 +176,14 @@ watch(
 
           <!-- DNS 查询设置 -->
           <div>
-            <h3 class="text-lg font-bold text-green-400 mb-1 pb-2 border-b border-slate-700">
+            <h3 class="text-lg font-bold text-success-foreground mb-1 pb-2 border-b border-border">
               DNS 查询设置
             </h3>
 
             <div class="mt-4 space-y-4">
               <!-- 配置 : DNS 缓存过期时间 -->
               <div class="flex justify-between items-center">
-                <label class="text-slate-300 text-sm">DNS 缓存过期时间</label>
+                <label class="text-secondary-foreground text-sm">DNS 缓存过期时间</label>
                 <div class="flex items-center gap-2">
                   <AppInput
                     size="md"
@@ -200,14 +200,14 @@ watch(
                         )
                     "
                   />
-                  <span class="text-slate-400 text-sm">分钟</span>
+                  <span class="text-muted-foreground text-sm">分钟</span>
                 </div>
               </div>
-              <p class="text-xs text-slate-500">DNS 查询结果的缓存时间，过期后将重新查询。</p>
+              <p class="text-xs text-subtle-foreground">DNS 查询结果的缓存时间，过期后将重新查询。</p>
 
               <!-- 配置 : DNS 批量查询大小 -->
               <div class="flex justify-between items-center">
-                <label class="text-slate-300 text-sm">每批查询 IP 数量</label>
+                <label class="text-secondary-foreground text-sm">每批查询 IP 数量</label>
                 <AppInput
                   size="md"
                   type="number"
@@ -224,11 +224,11 @@ watch(
                   "
                 />
               </div>
-              <p class="text-xs text-slate-500">每次 DNS 查询请求携带的最大 IP 地址数量。</p>
+              <p class="text-xs text-subtle-foreground">每次 DNS 查询请求携带的最大 IP 地址数量。</p>
 
               <!-- 配置 : DNS 轮询间隔 -->
               <div class="flex justify-between items-center">
-                <label class="text-slate-300 text-sm">DNS 轮询间隔</label>
+                <label class="text-secondary-foreground text-sm">DNS 轮询间隔</label>
                 <div class="flex items-center gap-2">
                   <AppInput
                     size="md"
@@ -245,10 +245,10 @@ watch(
                         )
                     "
                   />
-                  <span class="text-slate-400 text-sm">秒</span>
+                  <span class="text-muted-foreground text-sm">秒</span>
                 </div>
               </div>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-subtle-foreground">
                 DNS 查询的轮询间隔时间，开启 DNS 查询后每隔此时间会批量查询一次 IP 对应的主机名。
               </p>
             </div>
@@ -256,14 +256,14 @@ watch(
 
           <!-- 后台运行设置 -->
           <div>
-            <h3 class="text-lg font-bold text-orange-400 mb-1 pb-2 border-b border-slate-700">
+            <h3 class="text-lg font-bold text-up-foreground mb-1 pb-2 border-b border-border">
               后台运行设置
             </h3>
 
             <div class="mt-4 space-y-4">
               <!-- 配置 : 启用后台停止 -->
               <div class="flex justify-between items-center">
-                <label class="text-slate-300 text-sm">后台自动停止刷新</label>
+                <label class="text-secondary-foreground text-sm">后台自动停止刷新</label>
                 <AppSwitch
                   tone="up"
                   :model-value="settings.enable_background_stop"
@@ -272,7 +272,7 @@ watch(
                   "
                 />
               </div>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-subtle-foreground">
                 当浏览器标签页切换到后台或最小化时，自动停止数据刷新以节省路由器资源。
               </p>
 
@@ -280,7 +280,7 @@ watch(
               <div class="flex justify-between items-center">
                 <label
                   class="text-sm"
-                  :class="settings.enable_background_stop ? 'text-slate-300' : 'text-slate-500'"
+                  :class="settings.enable_background_stop ? 'text-secondary-foreground' : 'text-subtle-foreground'"
                 >
                   后台停止延迟
                 </label>
@@ -301,14 +301,14 @@ watch(
                     class="border rounded px-3 py-1.5 w-20 outline-none transition-colors"
                     :class="
                       settings.enable_background_stop
-                        ? 'bg-slate-900 border-slate-600 text-white focus:border-blue-500'
-                        : 'bg-slate-800 border-slate-700 text-slate-500 cursor-not-allowed'
+                        ? 'bg-background border-input text-white focus:border-primary-soft'
+                        : 'bg-card border-border text-subtle-foreground cursor-not-allowed'
                     "
                   />
-                  <span class="text-slate-400 text-sm">秒</span>
+                  <span class="text-muted-foreground text-sm">秒</span>
                 </div>
               </div>
-              <p class="text-xs text-slate-500">
+              <p class="text-xs text-subtle-foreground">
                 页面进入后台后等待多久才停止刷新，避免用户短暂切换时频繁启停。
               </p>
             </div>
@@ -317,11 +317,11 @@ watch(
 
         <!-- 底部: 退出按钮 (右下角) -->
         <div
-          class="px-6 py-4 border-t border-slate-700 flex justify-end bg-slate-800/50 rounded-b-xl shrink-0"
+          class="px-6 py-4 border-t border-border flex justify-end bg-card/50 rounded-b-xl shrink-0"
         >
           <button
             @click="emit('update:isOpen', false)"
-            class="px-6 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded transition-colors text-sm font-medium"
+            class="px-6 py-2 bg-secondary hover:bg-input text-white rounded transition-colors text-sm font-medium"
           >
             退出
           </button>
