@@ -1183,10 +1183,3 @@ onMounted(async () => {
     </div>
   </div>
 </template>
-
-<style scoped>
-div[ref] {
-  width: 100%;
-  height: 100%;
-}
-</style>
