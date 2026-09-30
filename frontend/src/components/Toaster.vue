@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { useToast } from "../useToast";
 
-// 获取 Toast 列表
 const { list, removeToast } = useToast();
 </script>
 
@@ -20,7 +19,6 @@ const { list, removeToast } = useToast();
         ]"
         @click="removeToast(item.id)"
       >
-        <!-- 图标 -->
         <div class="mr-3 shrink-0">
           <svg
             v-if="item.type === 'success'"
@@ -52,16 +50,10 @@ const { list, removeToast } = useToast();
           </svg>
         </div>
 
-        <!-- 文本 -->
         <div class="flex-1">
-          <p
-            :class="['text-sm font-medium', item.type === 'success' ? 'text-white' : 'text-white']"
-          >
-            {{ item.message }}
-          </p>
+          <p class="text-sm font-medium text-white">{{ item.message }}</p>
         </div>
 
-        <!-- 关闭按钮 -->
         <button @click.stop="removeToast(item.id)" class="ml-2 text-slate-400 hover:text-white">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
