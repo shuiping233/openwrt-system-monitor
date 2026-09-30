@@ -4,6 +4,7 @@ import type { DynamicApiResponse, StaticApiResponse } from "../model";
 import { formatMetric, formatValue } from "../utils/convert";
 import SectionHeader from "./ui/SectionHeader.vue";
 import ProgressBar from "./ui/ProgressBar.vue";
+import AppCard from "./ui/AppCard.vue";
 
 // 定义组件接收的 props
 interface Props {
@@ -30,9 +31,9 @@ const uiState = reactive({
   <div class="system-overview">
     <!-- 1. Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
-      <div
+      <AppCard hover
         v-if="data.dynamic.cpu?.total?.usage"
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:border-slate-500"
+        class="p-5"
       >
         <div class="text-slate-400 text-sm flex justify-between">
           CPU 总使用率
@@ -74,12 +75,12 @@ const uiState = reactive({
 
         <!-- CPU 使用率进度条 -->
         <ProgressBar class="mt-3" tone="violet" :value="data.dynamic.cpu.total.usage.value" />
-      </div>
+      </AppCard>
 
       <!-- Memory -->
-      <div
+      <AppCard hover
         v-if="data.dynamic.memory?.used_percent"
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl hover:border-slate-500"
+        class="p-5"
       >
         <div class="text-slate-400 text-sm mb-1">内存使用率</div>
 
@@ -107,15 +108,15 @@ const uiState = reactive({
         </div>
 
         <ProgressBar class="mt-3" :value="data.dynamic.memory.used_percent.value" />
-      </div>
+      </AppCard>
 
       <!-- Network In -->
-      <div
+      <AppCard
         v-if="
           data.dynamic.network?.['pppoe-wan']?.incoming ||
           data.dynamic.network?.['pppoe-wan']?.outgoing
         "
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5"
+        class="p-5"
       >
         <div class="flex flex-col">
           <div class="text-slate-400 text-sm mb-2">网络流量 (pppoe-wan)</div>
@@ -150,14 +151,14 @@ const uiState = reactive({
             </div>
           </div>
         </div>
-      </div>
+      </AppCard>
 
-      <div
+      <AppCard
         v-if="
           data.dynamic.network?.['pppoe-wan']?.incoming ||
           data.dynamic.network?.['pppoe-wan']?.outgoing
         "
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5"
+        class="p-5"
       >
         <div class="text-slate-400 text-sm mb-2">总网卡流量</div>
         <div
@@ -189,23 +190,23 @@ const uiState = reactive({
             }}
           </div>
         </div>
-      </div>
+      </AppCard>
 
       <!-- System Info (Smaller cards) -->
-      <div
+      <AppCard
         v-if="data.dynamic.system?.uptime"
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 flex items-center justify-between"
+        class="p-5 flex items-center justify-between"
       >
         <div class="text-slate-400 text-sm">运行时间</div>
         <div class="text-lg font-bold">{{ data.dynamic.system.uptime }}</div>
-      </div>
-      <div
+      </AppCard>
+      <AppCard
         v-if="data.static.system?.hostname"
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 flex items-center justify-between"
+        class="p-5 flex items-center justify-between"
       >
         <div class="text-slate-400 text-sm">主机名</div>
         <div class="text-lg font-bold font-mono">{{ data.static.system.hostname }}</div>
-      </div>
+      </AppCard>
     </div>
 
     <!-- 2. Detailed Sections (Accordions with Cards) -->
@@ -217,10 +218,10 @@ const uiState = reactive({
         v-show="uiState.accordions.storage"
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
       >
-        <div
+        <AppCard hover
           v-for="(dev, name) in data.dynamic.storage"
           :key="name"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+          class="p-5"
         >
           <div class="flex justify-between items-center mb-4">
             <span class="text-xl font-bold">{{ name }}</span>
@@ -262,7 +263,7 @@ const uiState = reactive({
             tone="cyan"
             :value="dev.used_percent.value"
           />
-        </div>
+        </AppCard>
       </div>
     </div>
 
@@ -273,10 +274,10 @@ const uiState = reactive({
         v-show="uiState.accordions.cpu"
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"
       >
-        <div
+        <AppCard hover
           v-for="(core, name) in data.dynamic.cpu"
           :key="name"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+          class="p-5"
         >
           <div class="flex justify-between mb-2">
             <span class="text-lg font-bold">{{ name }}</span>
@@ -294,7 +295,7 @@ const uiState = reactive({
           <div v-if="core.temperature.value > 0" class="text-xs text-slate-500 mt-2">
             温度: {{ formatValue(core.temperature.value, core.temperature.unit) }}°C
           </div>
-        </div>
+        </AppCard>
       </div>
     </div>
 
@@ -306,9 +307,9 @@ const uiState = reactive({
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
       >
         <!-- total netowrk device io -->
-        <div
+        <AppCard hover
           v-if="data.dynamic.network?.total"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+          class="p-5"
         >
           <h3 class="text-lg font-bold mb-4">总网卡流量</h3>
           <div class="flex justify-between items-center">
@@ -331,13 +332,13 @@ const uiState = reactive({
               }}
             </div>
           </div>
-        </div>
+        </AppCard>
 
         <!-- IO Cards -->
         <template v-for="(net, iface) in data.dynamic.network" :key="'io-' + iface">
-          <div
+          <AppCard hover
             v-if="iface !== 'total'"
-            class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+            class="p-5"
           >
             <h3 class="text-lg font-bold mb-4">
               {{ iface }} <span class="text-slate-500 text-sm font-normal">IO</span>
@@ -350,13 +351,13 @@ const uiState = reactive({
                 ↑ {{ formatMetric(net.outgoing.value, net.outgoing.unit) }}
               </div>
             </div>
-          </div>
+          </AppCard>
         </template>
         <!-- IP Cards -->
         <template v-for="(info, iface) in data.static.network" :key="'ip-' + iface">
-          <div
+          <AppCard hover
             v-if="iface !== 'global' && iface !== 'lo'"
-            class="bg-slate-800 border border-slate-700 rounded-xl p-5 transition-all hover:-translate-y-0.5 hover:shadow-xl"
+            class="p-5"
           >
             <h3 class="text-lg font-bold mb-3">
               {{ iface }} <span class="text-slate-500 text-sm font-normal">IP</span>
@@ -365,37 +366,37 @@ const uiState = reactive({
               <div v-for="ip in info.ipv4" :key="ip" class="text-slate-200">{{ ip }}</div>
               <div v-for="ip in info.ipv6" :key="ip" class="text-slate-200 text-xs">{{ ip }}</div>
             </div>
-          </div>
+          </AppCard>
         </template>
         <!-- Gateway -->
-        <div
+        <AppCard
           v-if="
             data.static.network?.global?.gateway && data.static.network.global.gateway !== 'unknown'
           "
-          class="bg-slate-800 border border-slate-700 rounded-xl p-5 flex flex-col justify-center"
+          class="p-5 flex flex-col justify-center"
         >
           <h3 class="text-slate-400 text-sm mb-2">网关</h3>
           <div class="text-2xl font-bold font-mono">{{ data.static.network.global.gateway }}</div>
-        </div>
+        </AppCard>
         <!-- DNS -->
-        <div
+        <AppCard
           v-if="data.static.network?.global?.dns && data.static.network.global.dns.length > 0"
-          class="bg-slate-800 border border-slate-700 rounded-xl p-5 flex flex-col justify-center"
+          class="p-5 flex flex-col justify-center"
         >
           <h3 class="text-slate-400 text-sm mb-2">DNS</h3>
           <template v-for="dns in data.static.network.global.dns" :key="dns">
             <div class="text-2xl font-bold font-mono">{{ dns }}</div>
           </template>
-        </div>
+        </AppCard>
       </div>
     </div>
 
     <!-- System Info -->
     <div v-if="data.static.system" class="mt-8">
       <SectionHeader v-model="uiState.accordions.sysinfo">系统信息详情</SectionHeader>
-      <div
+      <AppCard
         v-show="uiState.accordions.sysinfo"
-        class="bg-slate-800 border border-slate-700 rounded-xl p-6"
+        class="p-6"
       >
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
           <div>
@@ -423,7 +424,7 @@ const uiState = reactive({
             <span class="font-medium">{{ data.static.system.timezone }}</span>
           </div>
         </div>
-      </div>
+      </AppCard>
     </div>
   </div>
 </template>
