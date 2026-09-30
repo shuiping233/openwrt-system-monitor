@@ -35,7 +35,7 @@ export type ButtonVariant = keyof typeof buttonVariants;
 export type ButtonSize = keyof typeof buttonSizes;
 
 export const inputBase =
-  "bg-background border border-input text-white outline-none focus:border-primary-soft";
+  "rounded border border-input text-white outline-none focus:border-primary-soft";
 
 export const badgeBase = "bg-secondary text-card-foreground rounded px-2 py-1 text-xs";
 

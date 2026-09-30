@@ -12,6 +12,7 @@ import SettingsModal from "./components/SettingsModal.vue";
 import NetworkConnectionTable from "./components/NetworkConnectionTable.vue";
 import SystemOverview from "./components/SystemOverview.vue";
 import MonitoringCharts from "./components/MonitoringCharts.vue";
+import AppInput from "./components/ui/AppInput.vue";
 import { useToast } from "./useToast";
 import Toaster from "./components/Toaster.vue";
 import { useDatabase } from "./useDatabase";
@@ -312,7 +313,8 @@ const stopPolling = () => {
   }
 };
 
-const handleRefreshIntervalChange = () => {
+const handleRefreshIntervalChange = (event: Event) => {
+  uiState.refreshInterval = Number((event.target as HTMLSelectElement).value);
   setConfig("refresh_interval", uiState.refreshInterval);
   startPolling(true);
 };
@@ -382,17 +384,16 @@ onUnmounted(() => {
           :class="statusToneClass(uiState.status)"
         ></span>
         <span>{{ uiState.status }}</span>
-        <!-- Spinner: Using Tailwind animate-spin -->
-        <!-- <div v-if="uiState.isLoading"
-          class="w-3.5 h-3.5 border-2 border-slate-500 border-t-white rounded-full animate-spin"></div> -->
 
         <span class="font-mono">{{ uiState.lastUpdated }}</span>
 
         <!-- Select -->
-        <select
-          v-model.number="uiState.refreshInterval"
+        <AppInput
+          as="select"
+          surface="card"
+          :value="uiState.refreshInterval"
           @change="handleRefreshIntervalChange"
-          class="bg-card text-white border border-border rounded px-2 py-1 outline-none focus:border-subtle-foreground cursor-pointer"
+          class="cursor-pointer"
         >
           <option :value="1000">1s</option>
           <option :value="2000">2s</option>
@@ -400,7 +401,7 @@ onUnmounted(() => {
           <option :value="5000">5s</option>
           <option :value="10000">10s</option>
           <option :value="30000">30s</option>
-        </select>
+        </AppInput>
 
         <!-- 设置齿轮按钮 -->
         <button
