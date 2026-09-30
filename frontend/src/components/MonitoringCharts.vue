@@ -320,6 +320,23 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
   storage_total_io: getIOOption("总磁盘 IO", c.storage),
 });
 
+interface ChartSeries {
+  data: [number, number][];
+}
+
+const seriesAt = (key: string, index = 0): ChartSeries | undefined =>
+  (chartOptions[key]?.series as unknown as ChartSeries[] | undefined)?.[index];
+
+const setSeriesData = (key: string, index: number, data: [number, number][]) => {
+  const series = seriesAt(key, index);
+  if (series) series.data = data;
+};
+
+const setAxisMax = (key: string, max: number) => {
+  const axis = chartOptions[key]?.yAxis as unknown as { max?: number } | undefined;
+  if (axis) axis.max = max;
+};
+
 const initMemoryUsedChart = (data: DynamicApiResponse) => {
   if (!chartOptions.memory_used && data.memory?.total) {
     chartOptions.memory_used = getFixedAxisOption(
@@ -391,10 +408,7 @@ const loadHistoryAndRender = async (key: string) => {
     seriesData = data.map((item) => [item.timestamp, item.value] as [number, number]);
   }
 
-  const option = chartOptions[key];
-  if (option && (option.series as any)[0]) {
-    (option.series as any)[0].data = seriesData;
-  }
+  setSeriesData(key, 0, seriesData);
 };
 
 const loadHistoryAndRenderMultiSeries = async (
@@ -410,10 +424,7 @@ const loadHistoryAndRenderMultiSeries = async (
     .filter((item) => item.label === label)
     .map((item) => [item.timestamp, item.value] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && (option.series as any)[seriesIndex]) {
-    (option.series as any)[seriesIndex].data = seriesData;
-  }
+  setSeriesData(chartKey, seriesIndex, seriesData);
 };
 
 // 加载网络连接数历史数据
@@ -439,13 +450,10 @@ const loadConnectionsHistory = async () => {
     .filter((item) => item.label === "Total")
     .map((item) => [item.timestamp, item.value] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && option.series) {
-    (option.series as any)[0].data = seriesTcp;
-    (option.series as any)[1].data = seriesUdp;
-    (option.series as any)[2].data = seriesOther;
-    (option.series as any)[3].data = seriesTotal;
-  }
+  setSeriesData(chartKey, 0, seriesTcp);
+  setSeriesData(chartKey, 1, seriesUdp);
+  setSeriesData(chartKey, 2, seriesOther);
+  setSeriesData(chartKey, 3, seriesTotal);
 };
 
 // 加载总网卡IO历史数据
@@ -463,11 +471,8 @@ const loadNetworkTotalHistory = async () => {
     .filter((item) => item.label === "total-up")
     .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && option.series) {
-    (option.series as any)[0].data = seriesDown;
-    (option.series as any)[1].data = seriesUp;
-  }
+  setSeriesData(chartKey, 0, seriesDown);
+  setSeriesData(chartKey, 1, seriesUp);
 };
 
 // 加载pppoe-wan IO历史数据
@@ -485,11 +490,8 @@ const loadNetworkPppoeWanHistory = async () => {
     .filter((item) => item.label === "pppoe-wan-up")
     .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && option.series) {
-    (option.series as any)[0].data = seriesDown;
-    (option.series as any)[1].data = seriesUp;
-  }
+  setSeriesData(chartKey, 0, seriesDown);
+  setSeriesData(chartKey, 1, seriesUp);
 };
 
 // 加载各网卡IO历史数据
@@ -557,11 +559,8 @@ const loadStorageIoHistory = async (dev: string) => {
     .filter((item) => item.label === `${dev}-write`)
     .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
 
-  const option = chartOptions[chartKey];
-  if (option && option.series) {
-    (option.series as any)[0].data = seriesRead;
-    (option.series as any)[1].data = seriesWrite;
-  }
+  setSeriesData(chartKey, 0, seriesRead);
+  setSeriesData(chartKey, 1, seriesWrite);
 };
 
 // 加载存储空间历史数据
@@ -668,7 +667,10 @@ const initStorageCharts = (data: DynamicApiResponse) => {
 const appendDataPoint = (key: string, timestamp: number, value: number, unit: string) => {
   if (!chartOptions[key]) return;
 
-  const seriesArr = (chartOptions[key].series as { data: [number, number][] })[0].data;
+  const series = seriesAt(key, 0);
+  if (!series) return;
+
+  const seriesArr = series.data;
   let finalValue = value;
   const isIO = ["network_in", "network_out", "storage_io", "storage_total_io"].includes(key);
   if (isIO) {
@@ -683,7 +685,7 @@ const appendDataPoint = (key: string, timestamp: number, value: number, unit: st
 
   const range = chartStates[key]?.range || globalTimeRange.value;
   const filteredData = filterDataByTimeRange(seriesArr, range);
-  (chartOptions[key].series as any)[0].data = filteredData;
+  setSeriesData(key, 0, filteredData);
 };
 
 const appendDataPointMultiSeries = (
@@ -694,8 +696,10 @@ const appendDataPointMultiSeries = (
 ) => {
   if (!chartOptions[chartKey]) return;
 
-  const seriesArr = (chartOptions[chartKey].series as { data: [number, number][] })[seriesIndex]
-    .data;
+  const series = seriesAt(chartKey, seriesIndex);
+  if (!series) return;
+
+  const seriesArr = series.data;
   seriesArr.push([timestamp, value]);
 
   if (seriesArr.length > 500) {
@@ -704,7 +708,7 @@ const appendDataPointMultiSeries = (
 
   const range = chartStates[chartKey]?.range || globalTimeRange.value;
   const filteredData = filterDataByTimeRange(seriesArr, range);
-  (chartOptions[chartKey].series as any)[seriesIndex].data = filteredData;
+  setSeriesData(chartKey, seriesIndex, filteredData);
 };
 
 // ================= 监听数据流 =================
@@ -775,7 +779,7 @@ watch(
     if (memUsed?.value !== undefined && chartOptions.memory_used) {
       const memMax = newData.memory?.total?.value;
       if (memMax && chartOptions.memory_used.yAxis) {
-        (chartOptions.memory_used.yAxis as any).max = memMax;
+        setAxisMax("memory_used", memMax);
       }
       const [value, unit] = covertDataBytes(
         memUsed.value,
@@ -818,7 +822,7 @@ watch(
       const interfaces = Object.keys(newData.network).filter((k) => k !== "total");
       const chartKey = "network_iface_all";
       if (chartOptions[chartKey]) {
-        const series = chartOptions[chartKey].series as any[];
+        const series = chartOptions[chartKey].series as unknown as ChartSeries[];
         interfaces.forEach((iface, idx) => {
           const net = newData.network[iface];
           if (net?.incoming?.value !== undefined) {
