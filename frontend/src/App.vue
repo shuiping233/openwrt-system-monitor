@@ -19,6 +19,7 @@ import { covertDataBytes, normalizeToBytes } from "./utils/convert";
 import type { HistoryRecord } from "./model";
 import { useSettings, type TabType } from "./useSettings";
 import { useBackgroundStop } from "./useBackgroundStop";
+import { statusToneClass } from "./lib/ui";
 
 const { addHistoryBatch } = useDatabase();
 const { settings, setConfig, init: initSettings } = useSettings();
@@ -46,20 +47,6 @@ let timer: Ref<number | null> = ref(null);
 
 const formatTime = (): string => {
   return dayjs().format("YYYY-MM-DD HH:mm:ss");
-};
-
-// 状态颜色映射
-const getStatusColor = (status: string): string => {
-  switch (status) {
-    case "运行中":
-      return "#10b981"; // 绿色
-    case "刷新中":
-      return "#3b82f6"; // 蓝色
-    case "错误":
-      return "#ef4444"; // 红色
-    default:
-      return "#94a3b8"; // 灰色
-  }
 };
 
 // ================= 数据存储逻辑 =================
@@ -390,16 +377,10 @@ onUnmounted(() => {
       </div>
 
       <div class="flex items-center gap-2 text-sm text-slate-400">
-        <!-- Status Dot -->
-        <div
-          :style="{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: getStatusColor(uiState.status),
-            boxShadow: `0 0 8px ${getStatusColor(uiState.status)}`,
-          }"
-        ></div>
+        <span
+          class="size-2 rounded-full bg-current shadow-dot"
+          :class="statusToneClass(uiState.status)"
+        ></span>
         <span>{{ uiState.status }}</span>
         <!-- Spinner: Using Tailwind animate-spin -->
         <!-- <div v-if="uiState.isLoading"

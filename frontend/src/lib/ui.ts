@@ -57,3 +57,13 @@ const throughputToneFallback =
 export function throughputToneClass(unit: string): string {
   return throughputTone[unit.toUpperCase()] ?? throughputToneFallback;
 }
+
+export const statusTone: Record<string, string> = {
+  "运行中": "text-success",
+  "刷新中": "text-primary-soft",
+  "错误": "text-destructive-soft",
+};
+
+export function statusToneClass(status: string): string {
+  return statusTone[status] ?? "text-muted-foreground";
+}
