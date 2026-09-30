@@ -370,7 +370,7 @@ onUnmounted(() => {
 
 <template>
   <!-- 整个应用容器 -->
-  <div class="max-auto mx-auto p-5 bg-slate-900 text-slate-50 min-h-screen">
+  <div class="mx-auto p-5 bg-slate-900 text-slate-50 min-h-screen">
     <!-- Header -->
     <header class="flex justify-between items-center mb-8 pb-5 border-b border-slate-700">
       <div class="flex items-center gap-2">
@@ -432,7 +432,6 @@ onUnmounted(() => {
             width="24"
             height="24"
             fill="currentColor"
-            class="bi bi-gear"
             viewBox="0 0 16 16"
           >
             <path
