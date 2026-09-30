@@ -29,6 +29,7 @@ import {
 import { useToast } from "../useToast";
 import { useDatabase } from "../useDatabase";
 import { useSettings } from "../useSettings";
+import { throughputToneClass } from "../lib/ui";
 import { useDnsQuery } from "../useDnsQuery";
 import PaginationControls from "./PaginationControls.vue";
 
@@ -272,31 +273,6 @@ const formatCaptureStartTime = (isoString: string | undefined): string => {
   }
 };
 
-// 根据总实时速率单位获取背景色类（夜晚友好）
-const getThroughputBgClass = (unit: string): string => {
-  const upperUnit = unit.toUpperCase();
-
-  switch (upperUnit) {
-    case "B/S":
-      return ""; // 初始状态，无背景
-    case "KB/S":
-      // 起始：低调的深灰色
-      return "bg-slate-700/40";
-    case "MB/S":
-      // 淡蓝色：像冰块一样的清透感
-      return "bg-blue-400/10 text-blue-300 border border-blue-400/20";
-
-    case "GB/S":
-      // 淡黄色：柔和的奶油黄，不刺眼
-      return "bg-yellow-400/10 text-yellow-200 border border-yellow-400/20";
-
-    case "TB/S":
-      // 淡红色：樱花粉/淡珊瑚色，优雅的警告
-      return "bg-red-400/15 text-red-300 border border-red-400/25";
-    default:
-      return "bg-red-400/15 text-red-300 border border-red-400/25";
-  }
-};
 // ================= 2. 全局搜索词 =================
 const globalFilter = ref("");
 const aggregationFilter = ref(""); // 聚合统计的搜索词
@@ -1994,7 +1970,7 @@ const getConnectionSortIcon = (columnId: string): string => {
                 :key="ipStats.ip"
                 :class="[
                   'hover:bg-slate-700/30 transition-colors',
-                  getThroughputBgClass(ipStats.totalThroughput.unit),
+                  throughputToneClass(ipStats.totalThroughput.unit),
                 ]"
               >
                 <td class="px-3 py-2 text-center">
