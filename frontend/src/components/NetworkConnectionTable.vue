@@ -982,7 +982,7 @@ const columns = [
     cell: (info) =>
       h(
         "span",
-        { class: "bg-slate-700 px-2 py-1 rounded text-xs text-slate-200" },
+        { class: "bg-secondary px-2 py-1 rounded text-xs text-card-foreground" },
         info.getValue()?.toUpperCase(),
       ),
     enableSorting: true,
@@ -995,11 +995,11 @@ const columns = [
       const protocol = info.getValue()?.toUpperCase();
       const colorClass =
         protocol === "TCP"
-          ? "text-blue-400"
+          ? "text-info"
           : protocol === "UDP"
-            ? "text-violet-400"
-            : "text-slate-200";
-      return h("span", { class: `bg-slate-700 px-2 py-1 rounded text-xs ${colorClass}` }, protocol);
+            ? "text-chart-accent-violet"
+            : "text-card-foreground";
+      return h("span", { class: `bg-secondary px-2 py-1 rounded text-xs ${colorClass}` }, protocol);
     },
     enableSorting: true,
     sortingFn: createSingleSortFn("protocol"),
@@ -1021,7 +1021,7 @@ const columns = [
       return h(
         "span",
         {
-          class: "font-mono text-slate-300",
+          class: "font-mono text-secondary-foreground",
           title: formatIP(ip, row.ip_family),
         },
         fullText,
@@ -1073,7 +1073,7 @@ const columns = [
       return h(
         "span",
         {
-          class: "font-mono text-slate-300",
+          class: "font-mono text-secondary-foreground",
           title: formatIP(ip, row.ip_family),
         },
         fullText,
@@ -1111,7 +1111,7 @@ const columns = [
   // 状态
   columnHelper.accessor("state", {
     header: "状态",
-    cell: (info) => h("span", { class: "text-slate-300" }, info.getValue() || "-"),
+    cell: (info) => h("span", { class: "text-secondary-foreground" }, info.getValue() || "-"),
     enableSorting: true,
     sortingFn: createSingleSortFn("state"),
   }),
@@ -1122,7 +1122,7 @@ const columns = [
       const row = info.row.original;
       return h(
         "span",
-        { class: "text-slate-300" },
+        { class: "text-secondary-foreground" },
         formatMetric(row.traffic.value, row.traffic.unit) + " (" + row.packets + " Pkgs.)",
       );
     },
@@ -1196,7 +1196,7 @@ const columns = [
         {
           onClick: () => copyInfo(row.original),
           class:
-            "text-xs bg-slate-700 hover:bg-blue-600 text-white px-2 py-1 rounded transition-colors",
+            "text-xs bg-secondary hover:bg-primary text-white px-2 py-1 rounded transition-colors",
           title: "复制连接信息",
         },
         "复制",
@@ -1660,28 +1660,28 @@ const getConnectionSortIcon = (columnId: string): string => {
     <!-- Counts -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
       <div
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 border-t-4 border-t-blue-400 flex items-center justify-between"
+        class="bg-card border border-border rounded-xl p-5 border-t-4 border-t-info flex items-center justify-between"
       >
         <div>
-          <div class="text-slate-400 text-sm">TCP 连接</div>
+          <div class="text-muted-foreground text-sm">TCP 连接</div>
           <div class="text-3xl font-bold">{{ connectionData?.counts?.tcp || 0 }}</div>
         </div>
-        <div class="text-blue-400/20 text-4xl">T</div>
+        <div class="text-info/20 text-4xl">T</div>
       </div>
       <div
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 border-t-4 border-t-violet-400 flex items-center justify-between"
+        class="bg-card border border-border rounded-xl p-5 border-t-4 border-t-chart-accent-violet flex items-center justify-between"
       >
         <div>
-          <div class="text-slate-400 text-sm">UDP 连接</div>
+          <div class="text-muted-foreground text-sm">UDP 连接</div>
           <div class="text-3xl font-bold">{{ connectionData?.counts?.udp || 0 }}</div>
         </div>
-        <div class="text-violet-400/20 text-4xl">U</div>
+        <div class="text-chart-accent-violet/20 text-4xl">U</div>
       </div>
       <div
-        class="bg-slate-800 border border-slate-700 rounded-xl p-5 border-t-4 border-t-white flex items-center justify-between"
+        class="bg-card border border-border rounded-xl p-5 border-t-4 border-t-white flex items-center justify-between"
       >
         <div>
-          <div class="text-slate-400 text-sm">其他连接</div>
+          <div class="text-muted-foreground text-sm">其他连接</div>
           <div class="text-3xl font-bold">{{ connectionData?.counts?.other || 0 }}</div>
         </div>
         <div class="text-white/20 text-4xl">?</div>
@@ -1693,14 +1693,14 @@ const getConnectionSortIcon = (columnId: string): string => {
       <!-- 聚合统计折叠栏 -->
       <div
         @click="toggleMainAccordion('aggregation')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+        class="py-2.5 border-b border-border mb-5 cursor-pointer select-none flex justify-between items-center group"
       >
         <div class="flex items-center gap-4">
-          <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">聚合统计</h3>
-          <span class="text-xs text-slate-500">按 IP 地址聚合统计</span>
+          <h3 class="text-lg font-semibold text-card-foreground group-hover:text-white">聚合统计</h3>
+          <span class="text-xs text-subtle-foreground">按 IP 地址聚合统计</span>
         </div>
         <span
-          class="text-slate-500 transition-transform duration-300"
+          class="text-subtle-foreground transition-transform duration-300"
           :class="{ 'rotate-180': uiState.accordions.aggregation }"
           >▼</span
         >
@@ -1709,21 +1709,21 @@ const getConnectionSortIcon = (columnId: string): string => {
       <!-- 聚合统计内容 -->
       <div
         v-show="uiState.accordions.aggregation"
-        class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden"
+        class="bg-card border border-border rounded-xl overflow-hidden"
       >
         <!-- DNS 查询开关 + 流量统计起始时间 + 搜索框 -->
         <div
-          class="px-4 py-3 border-b border-slate-700 flex flex-col md:flex-row items-start md:items-center justify-between gap-3"
+          class="px-4 py-3 border-b border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-3"
         >
           <!-- DNS 查询开关（左侧） -->
           <label class="flex items-center gap-2 cursor-pointer shrink-0 md:w-40">
             <input
               type="checkbox"
               v-model="enableAggregationDns"
-              class="w-4 h-4 rounded border-slate-600 text-blue-500 focus:ring-blue-500 bg-slate-700"
+              class="w-4 h-4 rounded border-input text-primary-soft focus:ring-ring bg-secondary"
             />
-            <span class="text-sm text-slate-300">启用 DNS 查询</span>
-            <span v-if="aggregationQuerying" class="text-xs text-blue-400 animate-pulse"
+            <span class="text-sm text-secondary-foreground">启用 DNS 查询</span>
+            <span v-if="aggregationQuerying" class="text-xs text-info animate-pulse"
               >查询中...</span
             >
           </label>
@@ -1731,8 +1731,8 @@ const getConnectionSortIcon = (columnId: string): string => {
           <div
             class="flex items-center gap-2 text-xs sm:text-sm shrink-0 md:flex-1 md:justify-center"
           >
-            <span class="text-slate-400">流量统计起始时间:</span>
-            <span class="text-slate-300 font-mono">{{
+            <span class="text-muted-foreground">流量统计起始时间:</span>
+            <span class="text-secondary-foreground font-mono">{{
               formatCaptureStartTime(aggregationData?.capture_start_at)
             }}</span>
           </div>
@@ -1741,12 +1741,12 @@ const getConnectionSortIcon = (columnId: string): string => {
             <input
               v-model="aggregationFilter"
               placeholder="搜索 IP、流量、连接数..."
-              class="bg-slate-900 border border-slate-600 text-white text-xs px-3 py-1.5 pr-8 rounded w-full md:w-56 min-w-32 outline-none focus:border-blue-400"
+              class="bg-background border border-input text-white text-xs px-3 py-1.5 pr-8 rounded w-full md:w-56 min-w-32 outline-none focus:border-info"
             />
             <button
               v-if="aggregationFilter"
               @click="aggregationFilter = ''"
-              class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs w-4 h-4 flex items-center justify-center rounded hover:bg-slate-700 transition-colors"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-subtle-foreground hover:text-secondary-foreground text-xs w-4 h-4 flex items-center justify-center rounded hover:bg-secondary transition-colors"
               title="清空搜索"
             >
               ×
@@ -1755,7 +1755,7 @@ const getConnectionSortIcon = (columnId: string): string => {
         </div>
 
         <!-- Tab 切换导航 -->
-        <div class="border-b border-slate-700">
+        <div class="border-b border-border">
           <nav class="flex" aria-label="Tabs">
             <button
               v-for="group in [aggregationData.lan, aggregationData.wan, aggregationData.unknown]"
@@ -1764,13 +1764,13 @@ const getConnectionSortIcon = (columnId: string): string => {
               class="flex-1 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap"
               :class="[
                 activeAggregationTab === group.key
-                  ? 'border-blue-500 text-blue-400 bg-slate-700/30'
-                  : 'border-transparent text-slate-400 hover:text-slate-300 hover:bg-slate-700/20',
+                  ? 'border-primary-soft text-info bg-secondary/30'
+                  : 'border-transparent text-muted-foreground hover:text-secondary-foreground hover:bg-secondary/20',
               ]"
             >
               <span class="flex items-center justify-center gap-2">
                 <span>{{ group.name }}</span>
-                <span class="text-xs px-2 py-0.5 rounded-full bg-slate-700 text-slate-300">{{
+                <span class="text-xs px-2 py-0.5 rounded-full bg-secondary text-secondary-foreground">{{
                   group.ips.length
                 }}</span>
               </span>
@@ -1780,267 +1780,267 @@ const getConnectionSortIcon = (columnId: string): string => {
 
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
-            <thead class="bg-slate-700/50 text-slate-300">
+            <thead class="bg-secondary/50 text-secondary-foreground">
               <tr>
                 <th
                   @click="toggleAggregationSort('ip')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       IP 地址
-                      <span class="text-slate-400">{{ getSortIcon("ip") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("ip") }}</span>
                     </div>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('totalThroughput')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       总实时速率
-                      <span class="text-slate-400">{{ getSortIcon("totalThroughput") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("totalThroughput") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ formatIOBytes(aggregationData[activeAggregationTab].totalThroughput) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('uploadThroughput')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       实时上行
-                      <span class="text-slate-400">{{ getSortIcon("uploadThroughput") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("uploadThroughput") }}</span>
                     </div>
-                    <span class="text-orange-400 font-mono font-semibold">
+                    <span class="text-up-foreground font-mono font-semibold">
                       {{ formatIOBytes(aggregationData[activeAggregationTab].uploadThroughput) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('downloadThroughput')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       实时下行
-                      <span class="text-slate-400">{{ getSortIcon("downloadThroughput") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("downloadThroughput") }}</span>
                     </div>
-                    <span class="text-cyan-400 font-mono font-semibold">
+                    <span class="text-down-foreground font-mono font-semibold">
                       {{ formatIOBytes(aggregationData[activeAggregationTab].downloadThroughput) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('totalTraffic')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       累计上下行流量
-                      <span class="text-slate-400">{{ getSortIcon("totalTraffic") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("totalTraffic") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ formatDataBytes(aggregationData[activeAggregationTab].totalTraffic) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('totalUpload')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       累计上行流量
-                      <span class="text-slate-400">{{ getSortIcon("totalUpload") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("totalUpload") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ formatDataBytes(aggregationData[activeAggregationTab].totalUpload) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('totalDownload')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       累计下行流量
-                      <span class="text-slate-400">{{ getSortIcon("totalDownload") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("totalDownload") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ formatDataBytes(aggregationData[activeAggregationTab].totalDownload) }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('uploadPkts')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       每秒上行包数
-                      <span class="text-slate-400">{{ getSortIcon("uploadPkts") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("uploadPkts") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].uploadPkts }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('downloadPkts')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       每秒下行包数
-                      <span class="text-slate-400">{{ getSortIcon("downloadPkts") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("downloadPkts") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].downloadPkts }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('totalPkts')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       每秒总数据包数
-                      <span class="text-slate-400">{{ getSortIcon("totalPkts") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("totalPkts") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].totalPkts }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('tcp')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       TCP 活跃流数
-                      <span class="text-slate-400">{{ getSortIcon("tcp") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("tcp") }}</span>
                     </div>
-                    <span class="text-blue-400 font-mono font-semibold">
+                    <span class="text-info font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].totalTcp }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('udp')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       UDP 活跃流数
-                      <span class="text-slate-400">{{ getSortIcon("udp") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("udp") }}</span>
                     </div>
-                    <span class="text-violet-400 font-mono font-semibold">
+                    <span class="text-chart-accent-violet font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].totalUdp }}
                     </span>
                   </div>
                 </th>
                 <th
                   @click="toggleAggregationSort('other')"
-                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors"
+                  class="px-3 py-3 font-medium text-center whitespace-nowrap cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors"
                 >
                   <div class="flex flex-col items-center gap-1">
                     <div class="flex items-center justify-center gap-1">
                       其他活跃流数
-                      <span class="text-slate-400">{{ getSortIcon("other") }}</span>
+                      <span class="text-muted-foreground">{{ getSortIcon("other") }}</span>
                     </div>
-                    <span class="text-slate-200 font-mono font-semibold">
+                    <span class="text-card-foreground font-mono font-semibold">
                       {{ aggregationData[activeAggregationTab].totalOther }}
                     </span>
                   </div>
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700">
+            <tbody class="divide-y divide-border">
               <!-- 分页后的数据 -->
               <tr
                 v-for="ipStats in paginatedAggregationIps"
                 :key="ipStats.ip"
                 :class="[
-                  'hover:bg-slate-700/30 transition-colors',
+                  'hover:bg-secondary/30 transition-colors',
                   throughputToneClass(ipStats.totalThroughput.unit),
                 ]"
               >
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-slate-300" :title="ipStats.ip">{{
+                  <span class="font-mono text-secondary-foreground" :title="ipStats.ip">{{
                     ipStats.ipFamily == "ipv4"
                       ? getIpDisplay(ipStats.ip)
                       : getIpv6Display(ipStats.ip, true)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-slate-200">{{
+                  <span class="font-mono text-card-foreground">{{
                     formatMetric(ipStats.totalThroughput.value, ipStats.totalThroughput.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-orange-400">{{
+                  <span class="font-mono text-up-foreground">{{
                     formatMetric(ipStats.uploadThroughput.value, ipStats.uploadThroughput.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-cyan-400">{{
+                  <span class="font-mono text-down-foreground">{{
                     formatMetric(ipStats.downloadThroughput.value, ipStats.downloadThroughput.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-slate-200">{{
+                  <span class="font-mono text-card-foreground">{{
                     formatMetric(ipStats.totalTraffic.value, ipStats.totalTraffic.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-orange-400">{{
+                  <span class="font-mono text-up-foreground">{{
                     formatMetric(ipStats.totalUpload.value, ipStats.totalUpload.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-cyan-400">{{
+                  <span class="font-mono text-down-foreground">{{
                     formatMetric(ipStats.totalDownload.value, ipStats.totalDownload.unit)
                   }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-slate-200">{{
+                  <span class="font-mono text-card-foreground">{{
                     `${ipStats.uploadPkts.value} ${ipStats.uploadPkts.unit}`
                   }}</span>
                 </td>
 
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-orange-400">{{
+                  <span class="font-mono text-up-foreground">{{
                     `${ipStats.downloadPkts.value} ${ipStats.downloadPkts.unit}`
                   }}</span>
                 </td>
 
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-cyan-400">{{
+                  <span class="font-mono text-down-foreground">{{
                     `${ipStats.totalPkts.value} ${ipStats.totalPkts.unit}`
                   }}</span>
                 </td>
 
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-blue-400">{{ ipStats.tcpCount }}</span>
+                  <span class="font-mono text-info">{{ ipStats.tcpCount }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-violet-400">{{ ipStats.udpCount }}</span>
+                  <span class="font-mono text-chart-accent-violet">{{ ipStats.udpCount }}</span>
                 </td>
                 <td class="px-3 py-2 text-center">
-                  <span class="font-mono text-slate-200">{{ ipStats.otherCount }}</span>
+                  <span class="font-mono text-card-foreground">{{ ipStats.otherCount }}</span>
                 </td>
               </tr>
               <!-- 空数据提示 -->
               <tr v-if="currentAggregationIps.length === 0">
-                <td colspan="10" class="px-5 py-4 text-center text-slate-500 text-xs">
+                <td colspan="10" class="px-5 py-4 text-center text-subtle-foreground text-xs">
                   暂无{{ aggregationData[activeAggregationTab].name }}数据
                 </td>
               </tr>
@@ -2075,13 +2075,13 @@ const getConnectionSortIcon = (columnId: string): string => {
       <!-- 连接列表折叠栏 -->
       <div
         @click="toggleMainAccordion('connectionList')"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
+        class="py-2.5 border-b border-border mb-5 cursor-pointer select-none flex justify-between items-center group"
       >
         <div class="flex items-center gap-4">
-          <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">连接列表</h3>
+          <h3 class="text-lg font-semibold text-card-foreground group-hover:text-white">连接列表</h3>
         </div>
         <span
-          class="text-slate-500 transition-transform duration-300"
+          class="text-subtle-foreground transition-transform duration-300"
           :class="{ 'rotate-180': uiState.accordions.connectionList }"
           >▼</span
         >
@@ -2090,21 +2090,21 @@ const getConnectionSortIcon = (columnId: string): string => {
       <!-- 连接列表内容 -->
       <div
         v-show="uiState.accordions.connectionList"
-        class="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden"
+        class="bg-card border border-border rounded-xl overflow-hidden"
       >
         <!-- DNS 查询开关 + 搜索框 -->
         <div
-          class="px-4 py-3 border-b border-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+          class="px-4 py-3 border-b border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
         >
           <!-- DNS 查询开关 -->
           <label class="flex items-center gap-2 cursor-pointer shrink-0">
             <input
               type="checkbox"
               v-model="enableConnectionsDns"
-              class="w-4 h-4 rounded border-slate-600 text-blue-500 focus:ring-blue-500 bg-slate-700"
+              class="w-4 h-4 rounded border-input text-primary-soft focus:ring-ring bg-secondary"
             />
-            <span class="text-sm text-slate-300">启用 DNS 查询</span>
-            <span v-if="connectionsQuerying" class="text-xs text-blue-400 animate-pulse"
+            <span class="text-sm text-secondary-foreground">启用 DNS 查询</span>
+            <span v-if="connectionsQuerying" class="text-xs text-info animate-pulse"
               >查询中...</span
             >
           </label>
@@ -2113,12 +2113,12 @@ const getConnectionSortIcon = (columnId: string): string => {
             <input
               v-model="globalFilter"
               placeholder="全局搜索..."
-              class="bg-slate-900 border border-slate-600 text-white text-xs px-3 py-1.5 pr-8 rounded w-full sm:w-56 min-w-32 outline-none focus:border-blue-400"
+              class="bg-background border border-input text-white text-xs px-3 py-1.5 pr-8 rounded w-full sm:w-56 min-w-32 outline-none focus:border-info"
             />
             <button
               v-if="globalFilter"
               @click="globalFilter = ''"
-              class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs w-4 h-4 flex items-center justify-center rounded hover:bg-slate-700 transition-colors"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-subtle-foreground hover:text-secondary-foreground text-xs w-4 h-4 flex items-center justify-center rounded hover:bg-secondary transition-colors"
               title="清空搜索"
             >
               ×
@@ -2128,7 +2128,7 @@ const getConnectionSortIcon = (columnId: string): string => {
 
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-center border-collapse">
-            <thead class="bg-slate-700/50 text-slate-300">
+            <thead class="bg-secondary/50 text-secondary-foreground">
               <tr>
                 <th
                   v-for="header in table.getHeaderGroups()[0].headers"
@@ -2143,7 +2143,7 @@ const getConnectionSortIcon = (columnId: string): string => {
                   "
                   class="px-3 py-3 font-medium text-center whitespace-nowrap"
                   :class="{
-                    'cursor-pointer select-none hover:text-white hover:bg-slate-700/50 transition-colors':
+                    'cursor-pointer select-none hover:text-white hover:bg-secondary/50 transition-colors':
                       header.column.getCanSort(),
                   }"
                 >
@@ -2152,7 +2152,7 @@ const getConnectionSortIcon = (columnId: string): string => {
                       :render="header.column.columnDef.header"
                       :props="header.getContext()"
                     />
-                    <span v-if="header.column.getCanSort()" class="text-slate-400">
+                    <span v-if="header.column.getCanSort()" class="text-muted-foreground">
                       {{ getConnectionSortIcon(header.column.id) }}
                     </span>
                   </div>
@@ -2165,14 +2165,14 @@ const getConnectionSortIcon = (columnId: string): string => {
                           (e) => header.column.setFilterValue((e.target as HTMLInputElement).value)
                         "
                         :placeholder="`过滤 ${header.column.columnDef.header as string}...`"
-                        class="bg-slate-900 border border-slate-600 text-xs px-1 py-0.5 pr-6 rounded w-full min-w-15 text-slate-200 outline-none"
+                        class="bg-background border border-input text-xs px-1 py-0.5 pr-6 rounded w-full min-w-15 text-card-foreground outline-none"
                         @click.stop
                       />
 
                       <button
                         v-if="header.column.getFilterValue()"
                         @click.stop="header.column.setFilterValue('')"
-                        class="absolute right-1 top-1/2 -translate-y-1/2 text-xs w-4 h-4 flex items-center justify-center rounded text-slate-500 hover:text-slate-300 hover:bg-slate-700 transition-colors"
+                        class="absolute right-1 top-1/2 -translate-y-1/2 text-xs w-4 h-4 flex items-center justify-center rounded text-subtle-foreground hover:text-secondary-foreground hover:bg-secondary transition-colors"
                         title="清空搜索"
                       >
                         ×
@@ -2182,11 +2182,11 @@ const getConnectionSortIcon = (columnId: string): string => {
                 </th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-700">
+            <tbody class="divide-y divide-border">
               <tr
                 v-for="row in table.getPaginationRowModel().rows"
                 :key="row.id"
-                class="hover:bg-slate-700/30 transition-colors"
+                class="hover:bg-secondary/30 transition-colors"
               >
                 <td
                   v-for="cell in row.getVisibleCells()"
@@ -2197,7 +2197,7 @@ const getConnectionSortIcon = (columnId: string): string => {
                 </td>
               </tr>
               <tr v-if="table.getPaginationRowModel().rows.length === 0">
-                <td colspan="7" class="px-5 py-8 text-center text-slate-500">暂无匹配数据</td>
+                <td colspan="7" class="px-5 py-8 text-center text-subtle-foreground">暂无匹配数据</td>
               </tr>
             </tbody>
           </table>
