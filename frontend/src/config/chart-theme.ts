@@ -1,14 +1,20 @@
 const FALLBACK_SERIES = [
+  "#10b981",
   "#3b82f6",
-  "#f97316",
+  "#f59e0b",
+  "#ef4444",
   "#8b5cf6",
-  "#06b6d4",
-  "#22c55e",
   "#ec4899",
+  "#06b6d4",
+  "#f97316",
   "#84cc16",
   "#14b8a6",
-  "#f59e0b",
   "#6366f1",
+  "#f43f5e",
+  "#0ea5e9",
+  "#d946ef",
+  "#22c55e",
+  "#e11d48",
 ];
 
 const FALLBACK_INK = {
@@ -52,6 +58,31 @@ export function chartSeries(): string[] {
     );
   }
   return seriesCache;
+}
+
+export interface ChartColors {
+  cpu: string;
+  temp: string;
+  memory: string;
+  netDown: string;
+  netUp: string;
+  storage: string;
+  space: string;
+  idle: string;
+}
+
+export function chartColors(): ChartColors {
+  const series = chartSeries();
+  return {
+    cpu: series[1],
+    temp: series[2],
+    memory: series[4],
+    netDown: series[0],
+    netUp: series[7],
+    storage: series[5],
+    space: series[6],
+    idle: resolve("--subtle-foreground", "#64748b"),
+  };
 }
 
 let inkCache: ChartInk | null = null;

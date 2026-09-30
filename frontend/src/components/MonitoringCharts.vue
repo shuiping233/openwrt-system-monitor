@@ -17,6 +17,7 @@ import type { DynamicApiResponse, StorageData } from "../model";
 import { TimeRanges } from "../model";
 import { normalizeToBytes, formatIOBytes, formatMetric, covertDataBytes } from "../utils/convert";
 import { useSettings } from "../useSettings";
+import { chartColors, chartInk, chartSeries } from "../config/chart-theme";
 import SectionHeader from "./ui/SectionHeader.vue";
 import ChartCard from "./ui/ChartCard.vue";
 
@@ -45,24 +46,9 @@ const { settings, setConfig } = useSettings();
 
 // ================= 常量与辅助函数 =================
 // 颜色配置
-const colors = [
-  "#10b981",
-  "#3b82f6",
-  "#f59e0b",
-  "#ef4444",
-  "#8b5cf6",
-  "#ec4899",
-  "#06b6d4",
-  "#f97316",
-  "#84cc16",
-  "#14b8a6",
-  "#6366f1",
-  "#f43f5e",
-  "#0ea5e9",
-  "#d946ef",
-  "#22c55e",
-  "#e11d48",
-];
+const colors = chartSeries();
+const c = chartColors();
+const ink = chartInk();
 
 // ================= 状态定义 =================
 const globalTimeRange = computed(() => settings.chart_time_range);
@@ -110,7 +96,7 @@ function getFixedAxisOption(
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(30, 41, 59, 0.9)",
+      backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
       formatter: (params: any) => {
         const param = params[0];
@@ -118,14 +104,14 @@ function getFixedAxisOption(
       },
     },
     grid: { left: 40, right: 20, bottom: 30, top: 60, containLabel: false },
-    title: { text: title, textStyle: { color: "#94a3b8", fontSize: 14 }, left: "center" },
+    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
     toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: "#64748b" } },
+    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
     yAxis: {
       type: "value",
       min: min,
       max: max,
-      splitLine: { lineStyle: { color: "#334155", type: "dashed" } },
+      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
       axisLabel: { formatter: `{value} ${unit}` },
     },
     series: [
@@ -148,7 +134,7 @@ function getIOOption(title: string, color: string): EChartsOption {
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(30, 41, 59, 0.9)",
+      backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
       formatter: (params: any) => {
         const param = params[0];
@@ -157,13 +143,13 @@ function getIOOption(title: string, color: string): EChartsOption {
       },
     },
     grid: { left: 40, right: 20, bottom: 30, top: 60, containLabel: false },
-    title: { text: title, textStyle: { color: "#94a3b8", fontSize: 14 }, left: "center" },
+    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
     toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: "#64748b" } },
+    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
     yAxis: {
       type: "value",
       scale: true,
-      splitLine: { lineStyle: { color: "#334155", type: "dashed" } },
+      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
       axisLabel: { formatter: (value: number) => formatIOBytes(value) },
     },
     series: [
@@ -191,7 +177,7 @@ function getMultiSeriesOption(
     backgroundColor: "transparent",
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(30, 41, 59, 0.9)",
+      backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
       formatter: (params: any) => {
         let result = `<div style="font-weight:bold;margin-bottom:5px;">${new Date(params[0].value[0]).toLocaleString()}</div>`;
@@ -210,20 +196,20 @@ function getMultiSeriesOption(
       },
     },
     grid: { left: 40, right: 20, bottom: 30, top: legend ? 80 : 60, containLabel: false },
-    title: { text: title, textStyle: { color: "#94a3b8", fontSize: 14 }, left: "center" },
+    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
     toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
     legend: legend
       ? {
           show: true,
           top: 30,
-          textStyle: { color: "#94a3b8" },
+          textStyle: { color: ink.title },
         }
       : undefined,
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: "#64748b" } },
+    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
     yAxis: {
       type: "value",
       scale: true,
-      splitLine: { lineStyle: { color: "#334155", type: "dashed" } },
+      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
       axisLabel: { formatter: (value: number) => (isIO ? formatIOBytes(value) : `${value}`) },
     },
     series: series,
@@ -233,9 +219,9 @@ function getMultiSeriesOption(
 // 图表选项组织
 const chartOptions = reactive<Record<string, EChartsOption>>({
   // 基本指标
-  cpu_total: getFixedAxisOption("CPU 总占用", "#3b82f6", "%", 0, 100),
-  cpu_temp: getFixedAxisOption("CPU 温度", "#f59e0b", "°C", 0, 120),
-  memory_used_percent: getFixedAxisOption("内存占用比例", "#8b5cf6", "%", 0, 100),
+  cpu_total: getFixedAxisOption("CPU 总占用", c.cpu, "%", 0, 100),
+  cpu_temp: getFixedAxisOption("CPU 温度", c.temp, "°C", 0, 120),
+  memory_used_percent: getFixedAxisOption("内存占用比例", c.memory, "%", 0, 100),
   connections: getMultiSeriesOption(
     "网络连接数",
     [
@@ -244,7 +230,7 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "TCP",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#10b981" },
+        lineStyle: { width: 2, color: c.netDown },
         smooth: false,
       },
       {
@@ -252,7 +238,7 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "UDP",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#f59e0b" },
+        lineStyle: { width: 2, color: c.temp },
         smooth: false,
       },
       {
@@ -260,7 +246,7 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "Other",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#64748b" },
+        lineStyle: { width: 2, color: c.idle },
         smooth: false,
       },
       {
@@ -268,7 +254,7 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "Total",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#3b82f6" },
+        lineStyle: { width: 2, color: c.cpu },
         smooth: false,
       },
     ],
@@ -285,8 +271,8 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "下行",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#10b981" },
-        areaStyle: { opacity: 0.1, color: "#10b981" },
+        lineStyle: { width: 2, color: c.netDown },
+        areaStyle: { opacity: 0.1, color: c.netDown },
         smooth: false,
       },
       {
@@ -294,8 +280,8 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "上行",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#f97316" },
-        areaStyle: { opacity: 0.1, color: "#f97316" },
+        lineStyle: { width: 2, color: c.netUp },
+        areaStyle: { opacity: 0.1, color: c.netUp },
         smooth: false,
       },
     ],
@@ -312,8 +298,8 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "下行",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#10b981" },
-        areaStyle: { opacity: 0.1, color: "#10b981" },
+        lineStyle: { width: 2, color: c.netDown },
+        areaStyle: { opacity: 0.1, color: c.netDown },
         smooth: false,
       },
       {
@@ -321,8 +307,8 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
         name: "上行",
         showSymbol: false,
         data: [],
-        lineStyle: { width: 2, color: "#f97316" },
-        areaStyle: { opacity: 0.1, color: "#f97316" },
+        lineStyle: { width: 2, color: c.netUp },
+        areaStyle: { opacity: 0.1, color: c.netUp },
         smooth: false,
       },
     ],
@@ -331,14 +317,14 @@ const chartOptions = reactive<Record<string, EChartsOption>>({
   ),
 
   // 存储分类 - 总 IO
-  storage_total_io: getIOOption("总磁盘 IO", "#ec4899"),
+  storage_total_io: getIOOption("总磁盘 IO", c.storage),
 });
 
 const initMemoryUsedChart = (data: DynamicApiResponse) => {
   if (!chartOptions.memory_used && data.memory?.total) {
     chartOptions.memory_used = getFixedAxisOption(
       "内存使用量",
-      "#8b5cf6",
+      c.memory,
       data.memory.total.unit,
       0,
       data.memory.total.value,
@@ -604,7 +590,7 @@ const initCpuCoreCharts = (data: DynamicApiResponse) => {
       if (key === "total") return;
       const chartKey = `cpu_core_${key}`;
       if (!chartOptions[chartKey]) {
-        chartOptions[chartKey] = getFixedAxisOption(`${key}`, "#3b82f6", "%", 0, 100);
+        chartOptions[chartKey] = getFixedAxisOption(`${key}`, c.cpu, "%", 0, 100);
         if (!chartStates[chartKey]) {
           chartStates[chartKey] = { range: globalTimeRange.value };
         }
@@ -640,7 +626,7 @@ const initStorageCharts = (data: DynamicApiResponse) => {
             name: `${key}-读`,
             showSymbol: false,
             data: [],
-            lineStyle: { width: 2, color: "#10b981" },
+            lineStyle: { width: 2, color: c.netDown },
             smooth: false,
           },
           {
@@ -648,7 +634,7 @@ const initStorageCharts = (data: DynamicApiResponse) => {
             name: `${key}-写`,
             showSymbol: false,
             data: [],
-            lineStyle: { width: 2, color: "#f97316" },
+            lineStyle: { width: 2, color: c.netUp },
             smooth: false,
           },
         ];
@@ -664,7 +650,7 @@ const initStorageCharts = (data: DynamicApiResponse) => {
         const maxValue = storageData.total.value;
         chartOptions[chartKeySpace] = getFixedAxisOption(
           `${key} 存储空间`,
-          "#06b6d4",
+          c.space,
           storageData.total.unit,
           0,
           maxValue,

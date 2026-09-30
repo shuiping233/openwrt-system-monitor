@@ -23,9 +23,9 @@ const trackClass = {
 };
 
 const toneClass = {
-  primary: "bg-chart-1",
-  violet: "bg-chart-3",
-  cyan: "bg-chart-4",
+  primary: "bg-chart-2",
+  violet: "bg-chart-5",
+  cyan: "bg-chart-7",
 };
 
 const percent = `${Math.min(100, Math.max(0, (props.value / props.max) * 100))}%`;
