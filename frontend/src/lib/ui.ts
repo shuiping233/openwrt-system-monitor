@@ -31,6 +31,9 @@ export const buttonSizes = {
   md: "rounded px-2.5 py-1.5 text-xs",
 } as const;
 
+export type ButtonVariant = keyof typeof buttonVariants;
+export type ButtonSize = keyof typeof buttonSizes;
+
 export const inputBase =
   "bg-background border border-input text-white outline-none focus:border-primary-soft";
 
