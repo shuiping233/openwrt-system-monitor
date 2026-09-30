@@ -12,6 +12,7 @@ import {
   LegendComponent,
 } from "echarts/components";
 import type { EChartsOption } from "echarts";
+import type { LineSeriesOption } from "echarts/charts";
 import { useDatabase } from "../useDatabase";
 import type {
   ConnectionApiResponse,
@@ -49,6 +50,12 @@ const props = defineProps<{
 
 const { getHistory, getAccordionState, setAccordionState } = useDatabase();
 const { settings, setConfig } = useSettings();
+
+interface TooltipParam {
+  seriesName: string;
+  color?: string;
+  value: [number, number];
+}
 
 // ================= 常量与辅助函数 =================
 // 颜色配置
@@ -104,7 +111,8 @@ function getFixedAxisOption(
       trigger: "axis",
       backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
-      formatter: (params: any) => {
+      formatter: (raw) => {
+        const params = raw as unknown as TooltipParam[];
         const param = params[0];
         return `${param.seriesName}<br/>${new Date(param.value[0]).toLocaleString()}<br/>${formatMetric(param.value[1], unit)}`;
       },
@@ -142,7 +150,8 @@ function getIOOption(title: string, color: string): EChartsOption {
       trigger: "axis",
       backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
-      formatter: (params: any) => {
+      formatter: (raw) => {
+        const params = raw as unknown as TooltipParam[];
         const param = params[0];
         const displayValue = formatIOBytes(param.value[1]);
         return `${param.seriesName}<br/>${new Date(param.value[0]).toLocaleString()}<br/>${displayValue}`;
@@ -175,7 +184,7 @@ function getIOOption(title: string, color: string): EChartsOption {
 // 多系列图表（用于多条折线）
 function getMultiSeriesOption(
   title: string,
-  series: any[],
+  series: LineSeriesOption[],
   legend: boolean = true,
   isIO: boolean = false,
 ): EChartsOption {
@@ -185,9 +194,10 @@ function getMultiSeriesOption(
       trigger: "axis",
       backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
-      formatter: (params: any) => {
+      formatter: (raw) => {
+        const params = raw as unknown as TooltipParam[];
         let result = `<div style="font-weight:bold;margin-bottom:5px;">${new Date(params[0].value[0]).toLocaleString()}</div>`;
-        params.forEach((param: any) => {
+        params.forEach((param) => {
           let valueStr = param.value[1].toString();
           if (isIO) {
             valueStr = formatIOBytes(param.value[1]);
@@ -508,7 +518,7 @@ const loadNetworkIfaceHistory = async () => {
   if (!props.data.dynamic?.network) return;
 
   const interfaces = Object.keys(props.data.dynamic.network).filter((k) => k !== "total");
-  const series: any[] = [];
+  const series: LineSeriesOption[] = [];
 
   const dataIn = await getHistory("network_in", range);
   const dataOut = await getHistory("network_out", range);
@@ -622,7 +632,7 @@ const initStorageCharts = (data: DynamicApiResponse) => {
 
       const chartKeyIO = `storage_io_${key}`;
       if (!chartOptions[chartKeyIO]) {
-        const series: any[] = [
+        const series: LineSeriesOption[] = [
           {
             type: "line",
             name: `${key}-读`,
@@ -736,7 +746,7 @@ watch(
     if (newData.cpu) {
       let totalTemp = 0,
         count = 0;
-      Object.values(newData.cpu).forEach((c: any) => {
+      Object.values(newData.cpu).forEach((c) => {
         if (c.temperature.value > 0) {
           totalTemp += c.temperature.value;
           count++;
