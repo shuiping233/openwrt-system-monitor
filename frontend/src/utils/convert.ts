@@ -26,7 +26,7 @@ function getDefaultDecimals(unit: string): number {
   return 2;
 }
 
-export function trimUnit(unit: string): RateUnit | DataUnit | string {
+export function trimUnit(unit: string): string {
   const u = unit.trim().replace(/\/s$/i, "/S");
   if ((RATE_UNITS as readonly string[]).includes(u)) return u as RateUnit;
   if ((DATA_UNITS as readonly string[]).includes(u)) return u as DataUnit;
