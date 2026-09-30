@@ -4,6 +4,7 @@ import { useDatabase } from "../useDatabase";
 import { useToast } from "../useToast";
 import { useSettings, type Settings } from "../useSettings";
 import AppSwitch from "./ui/AppSwitch.vue";
+import AppInput from "./ui/AppInput.vue";
 
 // 定义 Props (支持 v-model)
 const props = defineProps<{
@@ -185,11 +186,13 @@ watch(
               <div class="flex justify-between items-center">
                 <label class="text-slate-300 text-sm">DNS 缓存过期时间</label>
                 <div class="flex items-center gap-2">
-                  <input
+                  <AppInput
+                    size="md"
                     type="number"
                     min="1"
                     max="60"
                     :value="settings.dns_cache_ttl"
+                    class="w-20"
                     @change="
                       (e: Event) =>
                         handleSave(
@@ -197,7 +200,6 @@ watch(
                           parseInt((e.target as HTMLInputElement).value, 10),
                         )
                     "
-                    class="border rounded px-3 py-1.5 w-20 outline-none transition-colors bg-slate-900 border-slate-600 text-white focus:border-blue-500"
                   />
                   <span class="text-slate-400 text-sm">分钟</span>
                 </div>
@@ -207,11 +209,13 @@ watch(
               <!-- 配置 : DNS 批量查询大小 -->
               <div class="flex justify-between items-center">
                 <label class="text-slate-300 text-sm">每批查询 IP 数量</label>
-                <input
+                <AppInput
+                  size="md"
                   type="number"
                   min="10"
                   max="100"
                   :value="settings.dns_batch_size"
+                  class="w-24"
                   @change="
                     (e: Event) =>
                       handleSave(
@@ -219,7 +223,6 @@ watch(
                         parseInt((e.target as HTMLInputElement).value, 10),
                       )
                   "
-                  class="border rounded px-3 py-1.5 w-24 outline-none transition-colors bg-slate-900 border-slate-600 text-white focus:border-blue-500"
                 />
               </div>
               <p class="text-xs text-slate-500">每次 DNS 查询请求携带的最大 IP 地址数量。</p>
@@ -228,11 +231,13 @@ watch(
               <div class="flex justify-between items-center">
                 <label class="text-slate-300 text-sm">DNS 轮询间隔</label>
                 <div class="flex items-center gap-2">
-                  <input
+                  <AppInput
+                    size="md"
                     type="number"
                     min="5"
                     max="300"
                     :value="settings.dns_poll_interval"
+                    class="w-20"
                     @change="
                       (e: Event) =>
                         handleSave(
@@ -240,7 +245,6 @@ watch(
                           parseInt((e.target as HTMLInputElement).value, 10),
                         )
                     "
-                    class="border rounded px-3 py-1.5 w-20 outline-none transition-colors bg-slate-900 border-slate-600 text-white focus:border-blue-500"
                   />
                   <span class="text-slate-400 text-sm">秒</span>
                 </div>
