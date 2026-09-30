@@ -36,17 +36,23 @@
   --destructive-subtle: oklch(70.4% 0.191 22.216); /* red-400 */
   --destructive-subtle-foreground: oklch(80.8% 0.114 19.571); /* red-300 */
 
-  --chart-1: oklch(62.3% 0.214 259.815); /* blue-500 */
-  --chart-2: oklch(70.5% 0.213 47.604); /* orange-500 */
-  --chart-3: oklch(60.6% 0.25 292.717); /* violet-500 */
-  --chart-3-foreground: oklch(70.2% 0.183 293.541); /* violet-400 */
-  --chart-4: oklch(71.5% 0.143 215.221); /* cyan-500 */
-  --chart-5: oklch(72.3% 0.219 149.579); /* green-500 */
+  --chart-1: oklch(72.3% 0.219 149.579); /* green-500 */
+  --chart-2: oklch(62.3% 0.214 259.815); /* blue-500 */
+  --chart-3: oklch(76.9% 0.188 70.08); /* amber-500 */
+  --chart-4: oklch(63.7% 0.237 25.331); /* red-500 */
+  --chart-5: oklch(60.6% 0.25 292.717); /* violet-500 */
   --chart-6: oklch(65.6% 0.241 354.308); /* pink-500 */
-  --chart-7: oklch(76.8% 0.233 130.85); /* lime-500 */
-  --chart-8: oklch(70.4% 0.14 182.503); /* teal-500 */
-  --chart-9: oklch(76.9% 0.188 70.08); /* amber-500 */
-  --chart-10: oklch(58.5% 0.233 277.117); /* indigo-500 */
+  --chart-7: oklch(71.5% 0.143 215.221); /* cyan-500 */
+  --chart-8: oklch(70.5% 0.213 47.604); /* orange-500 */
+  --chart-9: oklch(76.8% 0.233 130.85); /* lime-500 */
+  --chart-10: oklch(70.4% 0.14 182.503); /* teal-500 */
+  --chart-11: oklch(58.5% 0.233 277.117); /* indigo-500 */
+  --chart-12: oklch(64.5% 0.246 16.439); /* rose-500 */
+  --chart-13: oklch(68.5% 0.169 237.323); /* sky-500 */
+  --chart-14: oklch(66.7% 0.295 322.15); /* fuchsia-500 */
+  --chart-15: oklch(72.3% 0.219 149.579); /* green-500 */
+  --chart-16: oklch(58.6% 0.253 17.585); /* rose-600 */
+  --chart-accent-violet: oklch(70.2% 0.183 293.541); /* violet-400 */
   --chart-tooltip: oklch(27.9% 0.041 260.031 / 0.9); /* slate-800 / 90% */
 }
 
@@ -88,7 +94,6 @@
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
-  --color-chart-3-foreground: var(--chart-3-foreground);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-chart-6: var(--chart-6);
@@ -96,6 +101,13 @@
   --color-chart-8: var(--chart-8);
   --color-chart-9: var(--chart-9);
   --color-chart-10: var(--chart-10);
+  --color-chart-11: var(--chart-11);
+  --color-chart-12: var(--chart-12);
+  --color-chart-13: var(--chart-13);
+  --color-chart-14: var(--chart-14);
+  --color-chart-15: var(--chart-15);
+  --color-chart-16: var(--chart-16);
+  --color-chart-accent-violet: var(--chart-accent-violet);
 
   --font-sans:
     ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
