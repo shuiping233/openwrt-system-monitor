@@ -77,13 +77,13 @@ export default defineConfig({
     vueDevTools(),
     tailwindcss(),
     compression({
-      algorithm: "gzip", // 压缩算法：gzip | brotliCompress
-      ext: ".gz", // 生成的文件后缀
-      threshold: 0, // 压缩阈值，小于该值时不压缩
+      algorithm: "gzip",
+      ext: ".gz",
+      threshold: 0,
       deleteOriginFile: true,
-      // filter: /\.(js|css|html|svg|json)$/i, // 只压缩这些类型
-      filter: () => true,
-      verbose: true, // 打印压缩日志
+      // 只压未压缩过的产物，否则重复构建会把上一次的 .gz 压成 .gz.gz
+      filter: (file) => !file.endsWith(".gz"),
+      verbose: true,
       compressionOptions: {
         level: 9,
       },
