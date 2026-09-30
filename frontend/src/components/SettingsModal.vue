@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { watch } from "vue";
 import { useDatabase } from "../useDatabase";
 import { useToast } from "../useToast";
+import { ref } from "vue";
 import { useSettings, type Settings } from "../useSettings";
 import AppSwitch from "./ui/AppSwitch.vue";
 import AppInput from "./ui/AppInput.vue";
+import AppDialog from "./ui/AppDialog.vue";
 
 // 定义 Props (支持 v-model)
-const props = defineProps<{
+defineProps<{
   isOpen: boolean;
 }>();
 
@@ -39,75 +40,22 @@ const updateRetentionDays = async (event: Event) => {
   }
 };
 
-// 清空数据
+const clearConfirmOpen = ref(false);
+
 const handleClear = async () => {
-  if (confirm("警告：确定清空所有历史图表数据吗？此操作不可恢复。")) {
-    await clearHistory();
-    success("历史数据已清空");
-  }
+  clearConfirmOpen.value = false;
+  await clearHistory();
+  success("历史数据已清空");
 };
 
-// ESC 键关闭
-const handleKeydown = (e: KeyboardEvent) => {
-  if (props.isOpen && e.key === "Escape") {
-    emit("update:isOpen", false);
-  }
-};
-
-// 监听打开状态，注册/注销全局键盘事件
-watch(
-  () => props.isOpen,
-  (newVal) => {
-    if (newVal) {
-      window.addEventListener("keydown", handleKeydown);
-    } else {
-      window.removeEventListener("keydown", handleKeydown);
-    }
-  },
-);
 </script>
 
 <template>
-  <!-- 遮罩层 (无高斯模糊，半透明黑色背景) -->
-  <Transition
-    enter-active-class="transition-opacity duration-200 ease-out"
-    enter-from-class="opacity-0"
-    enter-to-class="opacity-100"
-    leave-active-class="transition-opacity duration-200 ease-in"
-    leave-from-class="opacity-100"
-    leave-to-class="opacity-0"
+  <AppDialog
+    :model-value="isOpen"
+    title="系统设置"
+    @update:model-value="emit('update:isOpen', $event)"
   >
-    <div
-      v-if="isOpen"
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-none"
-      @click="emit('update:isOpen', false)"
-    >
-      <!-- 模态框主体 -->
-      <div
-        class="bg-card rounded-xl border border-border w-full max-w-lg shadow-2xl relative transform transition-all max-h-[70vh] flex flex-col"
-        @click.stop
-      >
-        <!-- 头部: 标题 + 关闭按钮 (右上角 X) -->
-        <div class="flex justify-between items-center px-6 py-4 border-b border-border shrink-0">
-          <h2 class="text-xl font-bold text-white">系统设置</h2>
-          <button
-            @click="emit('update:isOpen', false)"
-            class="text-muted-foreground hover:text-white transition-colors p-1 rounded hover:bg-secondary"
-            title="关闭 (Esc)"
-          >
-            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="2"
-                d="M6 18L18 6M6 6l12 12"
-              ></path>
-            </svg>
-          </button>
-        </div>
-
-        <!-- 内容区域 (可滚动) -->
-        <div class="px-6 py-6 space-y-6 overflow-y-auto">
           <!-- 分类 1: 历史数据监控 -->
           <div>
             <h3 class="text-lg font-bold text-info mb-1 pb-2 border-b border-border">
@@ -313,24 +261,34 @@ watch(
               </p>
             </div>
           </div>
-        </div>
 
-        <!-- 底部: 退出按钮 (右下角) -->
-        <div
-          class="px-6 py-4 border-t border-border flex justify-end bg-card/50 rounded-b-xl shrink-0"
-        >
-          <button
-            @click="emit('update:isOpen', false)"
-            class="px-6 py-2 bg-secondary hover:bg-input text-white rounded transition-colors text-sm font-medium"
-          >
-            退出
-          </button>
-        </div>
-      </div>
-    </div>
-  </Transition>
+    <template #footer>
+      <button
+        @click="emit('update:isOpen', false)"
+        class="px-6 py-2 bg-secondary hover:bg-input text-white rounded transition-colors text-sm font-medium"
+      >
+        退出
+      </button>
+    </template>
+  </AppDialog>
+
+  <AppDialog v-model="clearConfirmOpen" title="清空所有数据">
+    <p class="text-sm text-muted-foreground">
+      警告：确定清空所有历史图表数据吗？此操作不可恢复。
+    </p>
+    <template #footer>
+      <button
+        @click="clearConfirmOpen = false"
+        class="px-4 py-2 bg-secondary hover:bg-input text-white rounded transition-colors text-sm font-medium"
+      >
+        取消
+      </button>
+      <button
+        @click="handleClear"
+        class="px-4 py-2 bg-destructive hover:bg-destructive-soft text-white rounded transition-colors text-sm font-medium"
+      >
+        清空
+      </button>
+    </template>
+  </AppDialog>
 </template>
-
-<style scoped>
-/* 确保过渡动画流畅 */
-</style>
