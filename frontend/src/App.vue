@@ -357,9 +357,9 @@ onUnmounted(() => {
 
 <template>
   <!-- 整个应用容器 -->
-  <div class="mx-auto p-5 bg-slate-900 text-slate-50 min-h-screen">
+  <div class="mx-auto p-5 bg-background text-foreground min-h-screen">
     <!-- Header -->
-    <header class="flex justify-between items-center mb-8 pb-5 border-b border-slate-700">
+    <header class="flex justify-between items-center mb-8 pb-5 border-b border-border">
       <div class="flex items-center gap-2">
         <svg
           width="24"
@@ -376,7 +376,7 @@ onUnmounted(() => {
         <span class="text-xl font-bold">{{ APP_CONFIG.title }}</span>
       </div>
 
-      <div class="flex items-center gap-2 text-sm text-slate-400">
+      <div class="flex items-center gap-2 text-sm text-muted-foreground">
         <span
           class="size-2 rounded-full bg-current shadow-dot"
           :class="statusToneClass(uiState.status)"
@@ -392,7 +392,7 @@ onUnmounted(() => {
         <select
           v-model.number="uiState.refreshInterval"
           @change="handleRefreshIntervalChange"
-          class="bg-slate-800 text-white border border-slate-700 rounded px-2 py-1 outline-none focus:border-slate-500 cursor-pointer"
+          class="bg-card text-white border border-border rounded px-2 py-1 outline-none focus:border-subtle-foreground cursor-pointer"
         >
           <option :value="1000">1s</option>
           <option :value="2000">2s</option>
@@ -405,7 +405,7 @@ onUnmounted(() => {
         <!-- 设置齿轮按钮 -->
         <button
           @click="showSettings = true"
-          class="text-slate-400 hover:text-white transition-colors"
+          class="text-muted-foreground hover:text-white transition-colors"
           title="设置"
         >
           <svg
@@ -430,33 +430,33 @@ onUnmounted(() => {
     <nav class="flex gap-2 mb-5">
       <button
         @click="handleTabChange('system')"
-        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-slate-700 rounded-lg transition-colors"
+        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
         :class="[
           settings.active_tab === 'system'
-            ? 'text-white border-b-2 border-blue-500 bg-transparent'
-            : 'text-slate-400 bg-slate-800/50 hover:bg-slate-800',
+            ? 'text-white border-b-2 border-primary-soft bg-transparent'
+            : 'text-muted-foreground bg-card/50 hover:bg-card',
         ]"
       >
         系统概览
       </button>
       <button
         @click="handleTabChange('network')"
-        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-slate-700 rounded-lg transition-colors"
+        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
         :class="[
           settings.active_tab === 'network'
-            ? 'text-white border-b-2 border-blue-500 bg-transparent'
-            : 'text-slate-400 bg-slate-800/50 hover:bg-slate-800',
+            ? 'text-white border-b-2 border-primary-soft bg-transparent'
+            : 'text-muted-foreground bg-card/50 hover:bg-card',
         ]"
       >
         网络连接
       </button>
       <button
         @click="handleTabChange('monitoringCharts')"
-        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-slate-700 rounded-lg transition-colors"
+        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
         :class="[
           settings.active_tab === 'monitoringCharts'
-            ? 'text-white border-b-2 border-blue-500 bg-transparent'
-            : 'text-slate-400 bg-slate-800/50 hover:bg-slate-800',
+            ? 'text-white border-b-2 border-primary-soft bg-transparent'
+            : 'text-muted-foreground bg-card/50 hover:bg-card',
         ]"
       >
         监控图表
