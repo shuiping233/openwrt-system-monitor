@@ -1,22 +1,11 @@
-@import "tailwindcss";
-/* @tailwind base; */
-/* @import "tailwindcss/preflight" */
-/* @tailwind utilities; */
-/* @tailwind utilities; */
-/* @import utilities; */
+/**
+ * 样式入口。
+ *
+ * 注意：这个文件路径保持不变 —— lint 的 Tailwind 入口约定与它绑定，
+ * 改名或移动会导致自定义工具类被判定为「未知类」。
+ * 具体内容按层放在 ./styles/ 下。
+ */
 
-/* 这里的 Custom Scrollbar 是可选的，为了更好看 */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: #0f172a;
-}
-::-webkit-scrollbar-thumb {
-  background: #334155;
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #475569;
-}
+@import "tailwindcss";
+@import "./styles/theme.css";
+@import "./styles/base.css";

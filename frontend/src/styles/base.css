@@ -1,0 +1,23 @@
+/**
+ * 全局基础样式。
+ * 只放真正全局的东西（滚动条、选中色等），组件内的样式一律用 token 工具类。
+ */
+
+/* 自定义滚动条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--input);
+}
