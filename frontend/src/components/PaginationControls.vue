@@ -91,23 +91,23 @@ const pageSizePairs = computed(() => {
 </script>
 
 <template>
-  <div class="border-t border-slate-700 bg-slate-800/50">
+  <div class="border-t border-border bg-card/50">
     <!-- 手机端（<= 450px）-->
     <div class="px-4 py-4 flex flex-col gap-6 [@media(min-width:451px)]:hidden">
       <!-- 分页大小控件：完全竖向分组排列 -->
       <div class="flex flex-col gap-3">
-        <span class="text-xs text-slate-400">每页显示：</span>
+        <span class="text-xs text-muted-foreground">每页显示：</span>
         <div class="flex flex-col gap-2">
           <div v-for="(pair, pairIndex) in pageSizePairs" :key="pairIndex" class="flex gap-2">
             <button
               v-for="size in pair"
               :key="size"
               @click="onSwitchToPresetSize(size)"
-              class="flex-1 text-xs py-2 rounded border border-slate-600 transition-colors"
+              class="flex-1 text-xs py-2 rounded border border-input transition-colors"
               :class="[
                 !isCustomPageSize && pageSize === size
-                  ? 'bg-blue-600 border-blue-600 text-white'
-                  : 'bg-slate-700 text-slate-300',
+                  ? 'bg-primary border-primary text-white'
+                  : 'bg-secondary text-secondary-foreground',
               ]"
             >
               {{ size }} 条
@@ -115,7 +115,7 @@ const pageSizePairs = computed(() => {
             <!-- 如果是最后一行且按钮数量为奇数，填充自定义输入框 -->
             <template v-if="pairIndex === pageSizePairs.length - 1 && pair.length === 1">
               <div
-                class="flex-1 flex items-center gap-1 bg-slate-900 border border-slate-600 rounded px-2"
+                class="flex-1 flex items-center gap-1 bg-background border border-input rounded px-2"
               >
                 <input
                   :value="customPageSize"
@@ -125,14 +125,14 @@ const pageSizePairs = computed(() => {
                   class="w-full bg-transparent text-xs py-2 text-white outline-none"
                   @change="onHandleCustomPageSizeChange"
                 />
-                <span class="text-xs text-slate-500 whitespace-nowrap">条</span>
+                <span class="text-xs text-subtle-foreground whitespace-nowrap">条</span>
               </div>
             </template>
           </div>
           <!-- 如果选项数量是偶数，单独一行显示自定义输入 -->
           <div v-if="effectivePageSizeOptions.length % 2 === 0" class="flex gap-2 items-center">
             <div
-              class="flex-1 flex items-center gap-1 bg-slate-900 border border-slate-600 rounded px-2"
+              class="flex-1 flex items-center gap-1 bg-background border border-input rounded px-2"
             >
               <input
                 :value="customPageSize"
@@ -142,7 +142,7 @@ const pageSizePairs = computed(() => {
                 class="w-full bg-transparent text-xs py-2 text-white outline-none"
                 @change="onHandleCustomPageSizeChange"
               />
-              <span class="text-xs text-slate-500 whitespace-nowrap">条</span>
+              <span class="text-xs text-subtle-foreground whitespace-nowrap">条</span>
             </div>
           </div>
         </div>
@@ -151,51 +151,51 @@ const pageSizePairs = computed(() => {
       <!-- 页码控件：完全竖向分组排列 -->
       <div class="flex flex-col gap-3">
         <div class="flex justify-between items-center">
-          <span class="text-xs text-slate-400">第 {{ displayPageIndex }} 页</span>
-          <span class="text-xs text-slate-500">共 {{ pageCount }} 页 / {{ totalRows }} 条</span>
+          <span class="text-xs text-muted-foreground">第 {{ displayPageIndex }} 页</span>
+          <span class="text-xs text-subtle-foreground">共 {{ pageCount }} 页 / {{ totalRows }} 条</span>
         </div>
         <div class="flex flex-col gap-2">
           <div class="flex gap-2">
             <button
               @click="onSetPageIndex(0)"
               :disabled="!canPreviousPage"
-              class="flex-1 text-xs py-2 rounded bg-slate-700 text-slate-300 disabled:opacity-40 border border-slate-600"
+              class="flex-1 text-xs py-2 rounded bg-secondary text-secondary-foreground disabled:opacity-40 border border-input"
             >
               首页
             </button>
             <button
               @click="onPreviousPage"
               :disabled="!canPreviousPage"
-              class="flex-1 text-xs py-2 rounded bg-slate-700 text-slate-300 disabled:opacity-40 border border-slate-600"
+              class="flex-1 text-xs py-2 rounded bg-secondary text-secondary-foreground disabled:opacity-40 border border-input"
             >
               上一页
             </button>
           </div>
           <div
-            class="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded px-3 py-1"
+            class="flex items-center gap-2 bg-background border border-input rounded px-3 py-1"
           >
-            <span class="text-xs text-slate-400">跳转至</span>
+            <span class="text-xs text-muted-foreground">跳转至</span>
             <input
               :value="pageInputValue"
               @input="$emit('update:pageInputValue', ($event.target as HTMLInputElement).value)"
               type="number"
-              class="flex-1 bg-transparent text-xs text-center text-slate-300 outline-none"
+              class="flex-1 bg-transparent text-xs text-center text-secondary-foreground outline-none"
               @change="onJumpToPage"
             />
-            <span class="text-xs text-slate-400">页</span>
+            <span class="text-xs text-muted-foreground">页</span>
           </div>
           <div class="flex gap-2">
             <button
               @click="onSetPageIndex(pageCount - 1)"
               :disabled="!canNextPage"
-              class="flex-1 text-xs py-2 rounded bg-slate-700 text-slate-300 disabled:opacity-40 border border-slate-600"
+              class="flex-1 text-xs py-2 rounded bg-secondary text-secondary-foreground disabled:opacity-40 border border-input"
             >
               末页
             </button>
             <button
               @click="onNextPage"
               :disabled="!canNextPage"
-              class="flex-1 text-xs py-2 rounded bg-slate-700 text-slate-300 disabled:opacity-40 border border-slate-600"
+              class="flex-1 text-xs py-2 rounded bg-secondary text-secondary-foreground disabled:opacity-40 border border-input"
             >
               下一页
             </button>
@@ -210,18 +210,18 @@ const pageSizePairs = computed(() => {
     >
       <!-- 分页大小控件：两个一组竖向分组排列 -->
       <div class="flex flex-col gap-3 flex-1 max-w-60">
-        <span class="text-xs text-slate-400 font-medium text-left">每页显示：</span>
+        <span class="text-xs text-muted-foreground font-medium text-left">每页显示：</span>
         <div class="flex flex-col gap-2">
           <div v-for="(pair, pairIndex) in pageSizePairs" :key="pairIndex" class="flex gap-2">
             <button
               v-for="size in pair"
               :key="size"
               @click="onSwitchToPresetSize(size)"
-              class="flex-1 text-xs py-1.5 rounded border border-slate-600 transition-colors"
+              class="flex-1 text-xs py-1.5 rounded border border-input transition-colors"
               :class="[
                 !isCustomPageSize && pageSize === size
-                  ? 'bg-blue-600 border-blue-600 text-white'
-                  : 'bg-slate-700 text-slate-300 hover:bg-slate-600',
+                  ? 'bg-primary border-primary text-white'
+                  : 'bg-secondary text-secondary-foreground hover:bg-input',
               ]"
             >
               {{ size }}
@@ -233,7 +233,7 @@ const pageSizePairs = computed(() => {
                 @input="$emit('update:customPageSize', ($event.target as HTMLInputElement).value)"
                 type="number"
                 placeholder="自定义"
-                class="flex-1 min-w-0 bg-slate-900 border border-slate-600 rounded text-xs px-2 py-1.5 text-white outline-none focus:border-blue-400"
+                class="flex-1 min-w-0 bg-background border border-input rounded text-xs px-2 py-1.5 text-white outline-none focus:border-info"
                 @change="onHandleCustomPageSizeChange"
               />
             </template>
@@ -245,7 +245,7 @@ const pageSizePairs = computed(() => {
               @input="$emit('update:customPageSize', ($event.target as HTMLInputElement).value)"
               type="number"
               placeholder="自定义"
-              class="flex-1 min-w-0 bg-slate-900 border border-slate-600 rounded text-xs px-2 py-1.5 text-white outline-none focus:border-blue-400"
+              class="flex-1 min-w-0 bg-background border border-input rounded text-xs px-2 py-1.5 text-white outline-none focus:border-info"
               @change="onHandleCustomPageSizeChange"
             />
           </div>
@@ -253,26 +253,26 @@ const pageSizePairs = computed(() => {
       </div>
       <!-- 页码控件：两个一组竖向分组排列 -->
       <div class="flex flex-col gap-3 flex-1 max-w-60">
-        <span class="text-xs text-slate-400 font-medium text-right">页码导航：</span>
+        <span class="text-xs text-muted-foreground font-medium text-right">页码导航：</span>
         <div class="flex flex-col gap-2">
           <div class="flex gap-2">
             <button
               @click="onSetPageIndex(0)"
               :disabled="!canPreviousPage"
-              class="flex-1 text-xs py-1.5 rounded bg-slate-700 text-slate-300 border border-slate-600 disabled:opacity-40"
+              class="flex-1 text-xs py-1.5 rounded bg-secondary text-secondary-foreground border border-input disabled:opacity-40"
             >
               首页
             </button>
             <button
               @click="onPreviousPage"
               :disabled="!canPreviousPage"
-              class="flex-1 text-xs py-1.5 rounded bg-slate-700 text-slate-300 border border-slate-600 disabled:opacity-40"
+              class="flex-1 text-xs py-1.5 rounded bg-secondary text-secondary-foreground border border-input disabled:opacity-40"
             >
               上页
             </button>
           </div>
           <div
-            class="flex items-center gap-2 px-2 py-1 bg-slate-900 border border-slate-600 rounded"
+            class="flex items-center gap-2 px-2 py-1 bg-background border border-input rounded"
           >
             <input
               :value="pageInputValue"
@@ -281,20 +281,20 @@ const pageSizePairs = computed(() => {
               class="w-full bg-transparent text-xs text-center text-white outline-none"
               @change="onJumpToPage"
             />
-            <span class="text-xs text-slate-500 whitespace-nowrap">/ {{ pageCount }}</span>
+            <span class="text-xs text-subtle-foreground whitespace-nowrap">/ {{ pageCount }}</span>
           </div>
           <div class="flex gap-2">
             <button
               @click="onSetPageIndex(pageCount - 1)"
               :disabled="!canNextPage"
-              class="flex-1 text-xs py-1.5 rounded bg-slate-700 text-slate-300 border border-slate-600 disabled:opacity-40"
+              class="flex-1 text-xs py-1.5 rounded bg-secondary text-secondary-foreground border border-input disabled:opacity-40"
             >
               末页
             </button>
             <button
               @click="onNextPage"
               :disabled="!canNextPage"
-              class="flex-1 text-xs py-1.5 rounded bg-slate-700 text-slate-300 border border-slate-600 disabled:opacity-40"
+              class="flex-1 text-xs py-1.5 rounded bg-secondary text-secondary-foreground border border-input disabled:opacity-40"
             >
               下页
             </button>
@@ -309,15 +309,15 @@ const pageSizePairs = computed(() => {
     >
       <!-- 分页大小控件：展开成一行横向排列 -->
       <div class="flex items-center gap-2">
-        <span class="text-xs text-slate-400">每页显示：</span>
+        <span class="text-xs text-muted-foreground">每页显示：</span>
         <button
           v-for="size in effectivePageSizeOptions"
           :key="size"
           @click="onSwitchToPresetSize(size)"
-          class="text-xs px-2.5 py-1 rounded border border-slate-600 transition-colors"
+          class="text-xs px-2.5 py-1 rounded border border-input transition-colors"
           :class="{
-            'bg-blue-600 border-blue-600 text-white': !isCustomPageSize && pageSize === size,
-            'bg-slate-700 text-slate-300 hover:bg-slate-600': isCustomPageSize || pageSize !== size,
+            'bg-primary border-primary text-white': !isCustomPageSize && pageSize === size,
+            'bg-secondary text-secondary-foreground hover:bg-input': isCustomPageSize || pageSize !== size,
           }"
         >
           {{ size }}
@@ -327,27 +327,27 @@ const pageSizePairs = computed(() => {
             :value="customPageSize"
             @input="$emit('update:customPageSize', ($event.target as HTMLInputElement).value)"
             type="number"
-            class="w-16 text-xs px-2 py-1 rounded bg-slate-900 border border-slate-600 text-white outline-none focus:border-blue-400"
+            class="w-16 text-xs px-2 py-1 rounded bg-background border border-input text-white outline-none focus:border-info"
             @change="onHandleCustomPageSizeChange"
           />
-          <span class="text-xs text-slate-400">条</span>
+          <span class="text-xs text-muted-foreground">条</span>
         </div>
       </div>
       <!-- 页码控件：展开成一行横向排列 -->
       <div class="flex items-center gap-4">
-        <span class="text-xs text-slate-500 whitespace-nowrap"> 共 {{ totalRows }} 条记录 </span>
+        <span class="text-xs text-subtle-foreground whitespace-nowrap"> 共 {{ totalRows }} 条记录 </span>
         <div class="flex items-center gap-1">
           <button
             @click="onSetPageIndex(0)"
             :disabled="!canPreviousPage"
-            class="text-xs px-2 py-1 rounded bg-slate-700 text-slate-300 disabled:opacity-50 hover:bg-slate-600 border border-slate-600 transition-colors"
+            class="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground disabled:opacity-50 hover:bg-input border border-input transition-colors"
           >
             首页
           </button>
           <button
             @click="onPreviousPage"
             :disabled="!canPreviousPage"
-            class="text-xs px-2 py-1 rounded bg-slate-700 text-slate-300 disabled:opacity-50 hover:bg-slate-600 border border-slate-600 transition-colors"
+            class="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground disabled:opacity-50 hover:bg-input border border-input transition-colors"
           >
             上一页
           </button>
@@ -357,23 +357,23 @@ const pageSizePairs = computed(() => {
               :value="pageInputValue"
               @input="$emit('update:pageInputValue', ($event.target as HTMLInputElement).value)"
               type="number"
-              class="w-12 text-xs px-1 py-1 rounded bg-slate-900 border border-slate-600 text-white text-center outline-none focus:border-blue-400"
+              class="w-12 text-xs px-1 py-1 rounded bg-background border border-input text-white text-center outline-none focus:border-info"
               @change="onJumpToPage"
             />
-            <span class="text-xs text-slate-400">/ {{ pageCount }}</span>
+            <span class="text-xs text-muted-foreground">/ {{ pageCount }}</span>
           </div>
 
           <button
             @click="onNextPage"
             :disabled="!canNextPage"
-            class="text-xs px-2 py-1 rounded bg-slate-700 text-slate-300 disabled:opacity-50 hover:bg-slate-600 border border-slate-600 transition-colors"
+            class="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground disabled:opacity-50 hover:bg-input border border-input transition-colors"
           >
             下一页
           </button>
           <button
             @click="onSetPageIndex(pageCount - 1)"
             :disabled="!canNextPage"
-            class="text-xs px-2 py-1 rounded bg-slate-700 text-slate-300 disabled:opacity-50 hover:bg-slate-600 border border-slate-600 transition-colors"
+            class="text-xs px-2 py-1 rounded bg-secondary text-secondary-foreground disabled:opacity-50 hover:bg-input border border-input transition-colors"
           >
             末页
           </button>
