@@ -52,6 +52,7 @@
 
 /* inline：把取值直接内联进工具类，token 的真实值只存在上面的 :root 一处 */
 @theme inline {
+  --shadow-dot: 0 0 8px currentColor;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
