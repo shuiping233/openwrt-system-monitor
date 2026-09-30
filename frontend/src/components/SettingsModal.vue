@@ -3,6 +3,7 @@ import { watch } from "vue";
 import { useDatabase } from "../useDatabase";
 import { useToast } from "../useToast";
 import { useSettings, type Settings } from "../useSettings";
+import AppSwitch from "./ui/AppSwitch.vue";
 
 // 定义 Props (支持 v-model)
 const props = defineProps<{
@@ -116,17 +117,10 @@ watch(
               <!-- 配置 : 启用数据保存功能 -->
               <div class="flex justify-between items-center">
                 <label class="text-slate-300 text-sm">启用历史图表数据记录</label>
-                <button
-                  type="button"
-                  @click="toggleMetricRecord"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                  :class="settings.enable_metric_record ? 'bg-blue-600' : 'bg-slate-600'"
-                >
-                  <span
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                    :class="settings.enable_metric_record ? 'translate-x-6' : 'translate-x-1'"
-                  />
-                </button>
+                <AppSwitch
+                  :model-value="settings.enable_metric_record"
+                  @update:model-value="toggleMetricRecord"
+                />
               </div>
               <!-- 配置 : 数据保存天数 -->
               <div class="flex justify-between items-center">
@@ -267,17 +261,13 @@ watch(
               <!-- 配置 : 启用后台停止 -->
               <div class="flex justify-between items-center">
                 <label class="text-slate-300 text-sm">后台自动停止刷新</label>
-                <button
-                  type="button"
-                  @click="handleSave('enable_background_stop', !settings.enable_background_stop)"
-                  class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                  :class="settings.enable_background_stop ? 'bg-orange-600' : 'bg-slate-600'"
-                >
-                  <span
-                    class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"
-                    :class="settings.enable_background_stop ? 'translate-x-6' : 'translate-x-1'"
-                  />
-                </button>
+                <AppSwitch
+                  tone="up"
+                  :model-value="settings.enable_background_stop"
+                  @update:model-value="
+                    handleSave('enable_background_stop', !settings.enable_background_stop)
+                  "
+                />
               </div>
               <p class="text-xs text-slate-500">
                 当浏览器标签页切换到后台或最小化时，自动停止数据刷新以节省路由器资源。
