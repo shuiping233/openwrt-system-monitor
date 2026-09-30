@@ -1,59 +1,45 @@
 /**
  * 设计 token —— 全站颜色与字体的唯一来源。
- *
- * 命名遵循 shadcn/ui 约定；取值与 Tailwind v4 内置 palette 完全一致
- * （oklch 数值直接取自 tailwindcss/theme.css，所以 token 化不会带来任何色差）。
- *
- * 使用约定：
- *  - 组件里一律使用 token 派生的工具类：bg-card / text-muted-foreground / border-border …
- *  - 不要再写 Tailwind 原生色板（bg-slate-800 之类），lint 会拦截（shadcn/no-raw-colors）
- *  - 需要新颜色时先在这里补 --<name>（:root 段）与 --color-<name>（@theme 段）
- *
- * 目前只有暗色主题。将来要做亮色切换时，只需在 .dark / .light 上覆盖 :root 段，
- * @theme 段不用动。
+ * 组件里只用 token 工具类（bg-card / text-muted-foreground …），不要写 Tailwind 原生色板。
  */
 
 :root {
-  /* ===== 结构 / 中性色（slate）===== */
-  --background: oklch(20.8% 0.042 265.755); /* slate-900 · 页面底色、滚动条轨道 */
-  --foreground: oklch(98.4% 0.003 247.858); /* slate-50 · 主文字 */
-  --card: oklch(27.9% 0.041 260.031); /* slate-800 · 卡片 / 面板底 */
-  --card-foreground: oklch(92.9% 0.013 255.508); /* slate-200 · 卡片内主文字 */
-  --secondary: oklch(37.2% 0.044 257.287); /* slate-700 · 次级底（未选中 tab / 按钮 / 徽章）*/
-  --secondary-foreground: oklch(86.9% 0.022 252.894); /* slate-300 · 次级底上的文字 */
-  --muted-foreground: oklch(70.4% 0.04 256.788); /* slate-400 · 次要文字 */
-  --subtle-foreground: oklch(55.4% 0.046 257.417); /* slate-500 · 更弱的文字（字段名 / 单位 / 占位）*/
-  --border: oklch(37.2% 0.044 257.287); /* slate-700 · 边框与分割线 */
-  --input: oklch(44.6% 0.043 257.281); /* slate-600 · 输入框边框 */
+  --background: oklch(20.8% 0.042 265.755); /* slate-900 */
+  --foreground: oklch(98.4% 0.003 247.858); /* slate-50 */
+  --card: oklch(27.9% 0.041 260.031); /* slate-800 */
+  --card-foreground: oklch(92.9% 0.013 255.508); /* slate-200 */
+  --secondary: oklch(37.2% 0.044 257.287); /* slate-700 */
+  --secondary-foreground: oklch(86.9% 0.022 252.894); /* slate-300 */
+  --muted-foreground: oklch(70.4% 0.04 256.788); /* slate-400 */
+  --subtle-foreground: oklch(55.4% 0.046 257.417); /* slate-500 */
+  --border: oklch(37.2% 0.044 257.287); /* slate-700 */
+  --input: oklch(44.6% 0.043 257.281); /* slate-600 */
 
-  /* ===== 主色（blue）===== */
-  --primary: oklch(54.6% 0.245 262.881); /* blue-600 · 主操作 / 选中态底 */
-  --primary-foreground: oklch(98.4% 0.003 247.858); /* slate-50 · 主色底上的文字 */
-  --primary-soft: oklch(62.3% 0.214 259.815); /* blue-500 · 选中下划线 / 进度条 / 聚焦边框 */
-  --info: oklch(70.7% 0.165 254.624); /* blue-400 · 信息文字（TCP / 进行中提示）*/
-  --info-foreground: oklch(80.9% 0.105 251.813); /* blue-300 · 信息文字亮调 */
-  --ring: oklch(62.3% 0.214 259.815); /* blue-500 · 聚焦环 */
+  --primary: oklch(54.6% 0.245 262.881); /* blue-600 */
+  --primary-foreground: oklch(98.4% 0.003 247.858); /* slate-50 */
+  --primary-soft: oklch(62.3% 0.214 259.815); /* blue-500 */
+  --info: oklch(70.7% 0.165 254.624); /* blue-400 */
+  --info-foreground: oklch(80.9% 0.105 251.813); /* blue-300 */
+  --ring: oklch(62.3% 0.214 259.815); /* blue-500 */
 
-  /* ===== 状态 / 流量方向 ===== */
-  --up: oklch(70.5% 0.213 47.604); /* orange-500 · 上行流量 */
-  --up-foreground: oklch(75% 0.183 55.934); /* orange-400 · 上行流量亮调 */
-  --up-strong: oklch(64.6% 0.222 41.116); /* orange-600 · 上行相关实心底 */
-  --down: oklch(71.5% 0.143 215.221); /* cyan-500 · 下行流量 */
-  --down-foreground: oklch(78.9% 0.154 211.53); /* cyan-400 · 下行流量亮调 */
+  --up: oklch(70.5% 0.213 47.604); /* orange-500 */
+  --up-foreground: oklch(75% 0.183 55.934); /* orange-400 */
+  --up-strong: oklch(64.6% 0.222 41.116); /* orange-600 */
+  --down: oklch(71.5% 0.143 215.221); /* cyan-500 */
+  --down-foreground: oklch(78.9% 0.154 211.53); /* cyan-400 */
   --success: oklch(72.3% 0.219 149.579); /* green-500 */
   --success-foreground: oklch(79.2% 0.209 151.711); /* green-400 */
   --warning: oklch(85.2% 0.199 91.936); /* yellow-400 */
   --warning-foreground: oklch(94.5% 0.129 101.54); /* yellow-200 */
-  --destructive: oklch(57.7% 0.245 27.325); /* red-600 · 危险操作底 */
-  --destructive-soft: oklch(63.7% 0.237 25.331); /* red-500 · 错误图标 / 高警文字 */
-  --destructive-subtle: oklch(70.4% 0.191 22.216); /* red-400 · 高值警戒底 / 边 */
-  --destructive-subtle-foreground: oklch(80.8% 0.114 19.571); /* red-300 · 高值警戒文字 */
+  --destructive: oklch(57.7% 0.245 27.325); /* red-600 */
+  --destructive-soft: oklch(63.7% 0.237 25.331); /* red-500 */
+  --destructive-subtle: oklch(70.4% 0.191 22.216); /* red-400 */
+  --destructive-subtle-foreground: oklch(80.8% 0.114 19.571); /* red-300 */
 
-  /* ===== 图表系列 ===== */
   --chart-1: oklch(62.3% 0.214 259.815); /* blue-500 */
   --chart-2: oklch(70.5% 0.213 47.604); /* orange-500 */
   --chart-3: oklch(60.6% 0.25 292.717); /* violet-500 */
-  --chart-3-foreground: oklch(70.2% 0.183 293.541); /* violet-400 · UDP 等紫色标签文字 */
+  --chart-3-foreground: oklch(70.2% 0.183 293.541); /* violet-400 */
   --chart-4: oklch(71.5% 0.143 215.221); /* cyan-500 */
   --chart-5: oklch(72.3% 0.219 149.579); /* green-500 */
   --chart-6: oklch(65.6% 0.241 354.308); /* pink-500 */
@@ -63,11 +49,8 @@
   --chart-10: oklch(58.5% 0.233 277.117); /* indigo-500 */
 }
 
-/* 把上面的变量登记成 Tailwind 主题，从而生成 bg-* / text-* / border-* 等工具类。
-   inline 表示把变量的取值直接写进工具类（工具类里是 var(--xxx)），
-   这样 token 的真实值只存在于上面的 :root 一处。 */
+/* inline：把取值直接内联进工具类，token 的真实值只存在上面的 :root 一处 */
 @theme inline {
-  /* 结构 / 中性色 */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -79,7 +62,6 @@
   --color-border: var(--border);
   --color-input: var(--input);
 
-  /* 主色 */
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-soft: var(--primary-soft);
@@ -87,7 +69,6 @@
   --color-info-foreground: var(--info-foreground);
   --color-ring: var(--ring);
 
-  /* 状态 / 流量方向 */
   --color-up: var(--up);
   --color-up-foreground: var(--up-foreground);
   --color-up-strong: var(--up-strong);
@@ -102,7 +83,6 @@
   --color-destructive-subtle: var(--destructive-subtle);
   --color-destructive-subtle-foreground: var(--destructive-subtle-foreground);
 
-  /* 图表系列 */
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -115,7 +95,6 @@
   --color-chart-9: var(--chart-9);
   --color-chart-10: var(--chart-10);
 
-  /* 字体栈（与 Tailwind v4 默认一致；要换字体改这里一处即可） */
   --font-sans:
     ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol",
     "Noto Color Emoji";
