@@ -1,0 +1,16 @@
+.toast-enter-active,
+.toast-leave-active {
+  transition: all 0.3s ease;
+}
+
+.toast-enter-from,
+.toast-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+.toast-leave-active {
+  position: absolute;
+  width: 100%;
+  right: 0;
+}
