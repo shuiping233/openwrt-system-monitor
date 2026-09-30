@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 import type { DynamicApiResponse, StaticApiResponse } from "../model";
 import { formatMetric, formatValue } from "../utils/convert";
+import SectionHeader from "./ui/SectionHeader.vue";
 
 // 定义组件接收的 props
 interface Props {
@@ -25,7 +26,6 @@ const uiState = reactive({
 </script>
 
 <template>
-  <!-- Tab: System Overview -->
   <div class="system-overview">
     <!-- 1. Summary Cards -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
@@ -129,7 +129,6 @@ const uiState = reactive({
         <div class="flex flex-col">
           <div class="text-slate-400 text-sm mb-2">网络流量 (pppoe-wan)</div>
 
-          <!-- 上行 -->
           <div
             v-if="data.dynamic.network?.['pppoe-wan']?.outgoing"
             class="flex items-center justify-between"
@@ -145,7 +144,6 @@ const uiState = reactive({
             </div>
           </div>
 
-          <!-- 下行 -->
           <div
             v-if="data.dynamic.network?.['pppoe-wan']?.incoming"
             class="flex items-center justify-between mb-1"
@@ -171,7 +169,6 @@ const uiState = reactive({
         class="bg-slate-800 border border-slate-700 rounded-xl p-5"
       >
         <div class="text-slate-400 text-sm mb-2">总网卡流量</div>
-        <!-- 上行 -->
         <div
           v-if="data.dynamic.network?.['pppoe-wan']?.outgoing"
           class="flex items-center justify-between"
@@ -187,7 +184,6 @@ const uiState = reactive({
           </div>
         </div>
 
-        <!-- 下行 -->
         <div
           v-if="data.dynamic.network?.['pppoe-wan']?.incoming"
           class="flex items-center justify-between mb-1"
@@ -225,17 +221,7 @@ const uiState = reactive({
 
     <!-- Storage -->
     <div v-if="data.dynamic.storage">
-      <div
-        @click="uiState.accordions.storage = !uiState.accordions.storage"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
-      >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">存储详情</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.storage }"
-          >▼</span
-        >
-      </div>
+      <SectionHeader v-model="uiState.accordions.storage">存储详情</SectionHeader>
       <div
         v-show="uiState.accordions.storage"
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
@@ -290,17 +276,7 @@ const uiState = reactive({
 
     <!-- CPU -->
     <div v-if="data.dynamic.cpu" class="mt-8">
-      <div
-        @click="uiState.accordions.cpu = !uiState.accordions.cpu"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
-      >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">CPU 核心详情</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.cpu }"
-          >▼</span
-        >
-      </div>
+      <SectionHeader v-model="uiState.accordions.cpu">CPU 核心详情</SectionHeader>
       <div
         v-show="uiState.accordions.cpu"
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"
@@ -331,17 +307,7 @@ const uiState = reactive({
 
     <!-- Network Interfaces -->
     <div v-if="data.dynamic.network || data.static.network" class="mt-8">
-      <div
-        @click="uiState.accordions.network = !uiState.accordions.network"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
-      >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">网络配置详情</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.network }"
-          >▼</span
-        >
-      </div>
+      <SectionHeader v-model="uiState.accordions.network">网络配置详情</SectionHeader>
       <div
         v-show="uiState.accordions.network"
         class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
@@ -433,17 +399,7 @@ const uiState = reactive({
 
     <!-- System Info -->
     <div v-if="data.static.system" class="mt-8">
-      <div
-        @click="uiState.accordions.sysinfo = !uiState.accordions.sysinfo"
-        class="py-2.5 border-b border-slate-700 mb-5 cursor-pointer select-none flex justify-between items-center group"
-      >
-        <h3 class="text-lg font-semibold text-slate-200 group-hover:text-white">系统信息详情</h3>
-        <span
-          class="text-slate-500 transition-transform duration-300"
-          :class="{ 'rotate-180': uiState.accordions.sysinfo }"
-          >▼</span
-        >
-      </div>
+      <SectionHeader v-model="uiState.accordions.sysinfo">系统信息详情</SectionHeader>
       <div
         v-show="uiState.accordions.sysinfo"
         class="bg-slate-800 border border-slate-700 rounded-xl p-6"
