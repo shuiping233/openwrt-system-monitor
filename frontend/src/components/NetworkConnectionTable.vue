@@ -10,8 +10,10 @@ import {
   createColumnHelper,
   SortingState,
   ColumnFiltersState,
+  type Row,
 } from "@tanstack/vue-table";
 import type {
+  Connection,
   ConnectionApiResponse,
   AggregationTrafficResponse,
   AggregationTrafficDetails,
@@ -897,7 +899,7 @@ const formatIP = (ip: string | undefined, family: string | undefined): string =>
 };
 
 // 复制功能
-const copyInfo = (row: any) => {
+const copyInfo = (row: Connection) => {
   let source_ip: string = row.source_ip;
   let destination_ip: string = row.destination_ip;
   if (row.ip_family?.toLowerCase() === "ipv6") {
@@ -964,16 +966,15 @@ const fallbackCopyTextToClipboard = (text: string) => {
 };
 
 // ================= 8. TanStack Table 配置 (使用 h 函数代替 JSX 以避免 TS 解析错误) =================
-const columnHelper = createColumnHelper<any>();
+const columnHelper = createColumnHelper<Connection>();
 
 // 只允许同时排列一行的排序函数
-const createSingleSortFn = (columnId: string) => {
-  return (rowA: any, rowB: any) => {
-    const valA = rowA.original[columnId] || "";
-    const valB = rowB.original[columnId] || "";
-    return String(valA).localeCompare(String(valB));
+const createSingleSortFn =
+  (columnId: keyof Connection) => (rowA: Row<Connection>, rowB: Row<Connection>) => {
+    const valA = rowA.original[columnId];
+    const valB = rowB.original[columnId];
+    return String(valA ?? "").localeCompare(String(valB ?? ""));
   };
-};
 
 const columns = [
   // 地址族
