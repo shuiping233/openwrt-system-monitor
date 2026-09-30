@@ -33,7 +33,7 @@ const uiState = reactive({
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-10">
       <AppCard hover
         v-if="data.dynamic.cpu?.total?.usage"
-        class="p-5"
+       
       >
         <div class="text-muted-foreground text-sm flex justify-between">
           CPU 总使用率
@@ -80,7 +80,7 @@ const uiState = reactive({
       <!-- Memory -->
       <AppCard hover
         v-if="data.dynamic.memory?.used_percent"
-        class="p-5"
+       
       >
         <div class="text-muted-foreground text-sm mb-1">内存使用率</div>
 
@@ -116,7 +116,7 @@ const uiState = reactive({
           data.dynamic.network?.['pppoe-wan']?.incoming ||
           data.dynamic.network?.['pppoe-wan']?.outgoing
         "
-        class="p-5"
+       
       >
         <div class="flex flex-col">
           <div class="text-muted-foreground text-sm mb-2">网络流量 (pppoe-wan)</div>
@@ -158,7 +158,7 @@ const uiState = reactive({
           data.dynamic.network?.['pppoe-wan']?.incoming ||
           data.dynamic.network?.['pppoe-wan']?.outgoing
         "
-        class="p-5"
+       
       >
         <div class="text-muted-foreground text-sm mb-2">总网卡流量</div>
         <div
@@ -195,14 +195,14 @@ const uiState = reactive({
       <!-- System Info (Smaller cards) -->
       <AppCard
         v-if="data.dynamic.system?.uptime"
-        class="p-5 flex items-center justify-between"
+        class="flex items-center justify-between"
       >
         <div class="text-muted-foreground text-sm">运行时间</div>
         <div class="text-lg font-bold">{{ data.dynamic.system.uptime }}</div>
       </AppCard>
       <AppCard
         v-if="data.static.system?.hostname"
-        class="p-5 flex items-center justify-between"
+        class="flex items-center justify-between"
       >
         <div class="text-muted-foreground text-sm">主机名</div>
         <div class="text-lg font-bold font-mono">{{ data.static.system.hostname }}</div>
@@ -221,7 +221,7 @@ const uiState = reactive({
         <AppCard hover
           v-for="(dev, name) in data.dynamic.storage"
           :key="name"
-          class="p-5"
+         
         >
           <div class="flex justify-between items-center mb-4">
             <span class="text-xl font-bold">{{ name }}</span>
@@ -277,7 +277,7 @@ const uiState = reactive({
         <AppCard hover
           v-for="(core, name) in data.dynamic.cpu"
           :key="name"
-          class="p-5"
+         
         >
           <div class="flex justify-between mb-2">
             <span class="text-lg font-bold">{{ name }}</span>
@@ -309,7 +309,7 @@ const uiState = reactive({
         <!-- total netowrk device io -->
         <AppCard hover
           v-if="data.dynamic.network?.total"
-          class="p-5"
+         
         >
           <h3 class="text-lg font-bold mb-4">总网卡流量</h3>
           <div class="flex justify-between items-center">
@@ -338,7 +338,7 @@ const uiState = reactive({
         <template v-for="(net, iface) in data.dynamic.network" :key="'io-' + iface">
           <AppCard hover
             v-if="iface !== 'total'"
-            class="p-5"
+           
           >
             <h3 class="text-lg font-bold mb-4">
               {{ iface }} <span class="text-subtle-foreground text-sm font-normal">IO</span>
@@ -357,7 +357,7 @@ const uiState = reactive({
         <template v-for="(info, iface) in data.static.network" :key="'ip-' + iface">
           <AppCard hover
             v-if="iface !== 'global' && iface !== 'lo'"
-            class="p-5"
+           
           >
             <h3 class="text-lg font-bold mb-3">
               {{ iface }} <span class="text-subtle-foreground text-sm font-normal">IP</span>
@@ -373,7 +373,7 @@ const uiState = reactive({
           v-if="
             data.static.network?.global?.gateway && data.static.network.global.gateway !== 'unknown'
           "
-          class="p-5 flex flex-col justify-center"
+          class="flex flex-col justify-center"
         >
           <h3 class="text-muted-foreground text-sm mb-2">网关</h3>
           <div class="text-2xl font-bold font-mono">{{ data.static.network.global.gateway }}</div>
@@ -381,7 +381,7 @@ const uiState = reactive({
         <!-- DNS -->
         <AppCard
           v-if="data.static.network?.global?.dns && data.static.network.global.dns.length > 0"
-          class="p-5 flex flex-col justify-center"
+          class="flex flex-col justify-center"
         >
           <h3 class="text-muted-foreground text-sm mb-2">DNS</h3>
           <template v-for="dns in data.static.network.global.dns" :key="dns">
@@ -396,7 +396,7 @@ const uiState = reactive({
       <SectionHeader v-model="uiState.accordions.sysinfo">系统信息详情</SectionHeader>
       <AppCard
         v-show="uiState.accordions.sysinfo"
-        class="p-6"
+        padding="lg"
       >
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
           <div>
