@@ -976,18 +976,18 @@ onMounted(async () => {
 
 <template>
   <div class="w-full h-full flex flex-col gap-6">
-    <div class="py-2.5 border-b border-slate-700 mb-5 flex justify-between items-center">
+    <div class="py-2.5 border-b border-border mb-5 flex justify-between items-center">
       <div class="flex items-center gap-4">
-        <h3 class="text-lg font-semibold text-slate-200">监控图表</h3>
+        <h3 class="text-lg font-semibold text-card-foreground">监控图表</h3>
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="text-slate-400 text-sm text-right">全局图表时间范围 :</div>
+        <div class="text-muted-foreground text-sm text-right">全局图表时间范围 :</div>
         <div class="relative">
           <select
             :value="settings.chart_time_range"
             @change="handleGlobalRangeChange"
-            class="bg-slate-900 border border-slate-600 text-white text-xs px-2 py-1 rounded outline-none focus:border-blue-500"
+            class="bg-background border border-input text-white text-xs px-2 py-1 rounded outline-none focus:border-primary-soft"
           >
             <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
           </select>
