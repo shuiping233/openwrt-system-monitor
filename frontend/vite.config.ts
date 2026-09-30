@@ -11,9 +11,21 @@ import { APP_CONFIG } from "./src/config/app";
 export default defineConfig({
   fmt: {},
   lint: {
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      "@shadcn/lint", // 在 Oxlint 下可用于 .ts 文件中的 cva/cn 检查
+    ],
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      "shadcn/no-restyle": ["error", { allow: ["layout"] }],
+      "shadcn/no-raw-colors": "error",
+      "shadcn/no-arbitrary-values": ["error", { allow: ["layout"] }],
+      "shadcn/no-inline-styles": "error",
+      "shadcn/no-unknown-classes": "warn",
+      "shadcn/require-static-classes": "error",
+    },
     options: { typeAware: true, typeCheck: true },
+    ignorePatterns: ["**/*.vue"], // 让 Oxlint 跳过 .vue，避免无效警告
   },
   plugins: [
     vue(),
@@ -98,14 +110,14 @@ export default defineConfig({
     proxy: {
       // 匹配所有以 /metric 开头的请求
       "/metric": {
-        target: "http://127.0.0.1:8080", // 转发给 Go 后端的地址
-        // target: "http://192.168.0.1:81/", // 转发给 Go 后端的地址
+        // target: "http://127.0.0.1:8080", // 转发给 Go 后端的地址
+        target: "http://192.168.0.1:81/", // 转发给 Go 后端的地址
         changeOrigin: true,
         rewrite: (path) => path, // 保持路径不变
       },
       "/dns": {
-        target: "http://127.0.0.1:8080", // 转发给 Go 后端的地址
-        // target: "http://192.168.0.1:81/", // 转发给 Go 后端的地址
+        // target: "http://127.0.0.1:8080", // 转发给 Go 后端的地址
+        target: "http://192.168.0.1:81/", // 转发给 Go 后端的地址
         changeOrigin: true,
         rewrite: (path) => path, // 保持路径不变
       },

@@ -11,18 +11,21 @@
 > [!IMPORTANT]
 > 若扫描代码或者实现需求中发现了健壮性和可维护性很差的代码,例如逻辑重复,性能差,变量名不规范且不够简洁优雅,代码风格不统一和设计模式不规范不适合需求等情况,请在实现需求和回答问题后立刻报告并体现在回复中以告知用户此类问题,并询问是否要解决
 
+> [!IMPORTANT]
+> 项目cli依赖的是`VitePlus`, 也就是`vp`命令, 此命令是替代了`npm`/`pnpm`, 所以只用`vp`命令即可进行开发和脚本的运行(`vp run xxx`)
+
 ## 构建 & 开发
 
 ```bash
-pnpm dev
-pnpm build
-pnpm preview
+vp run dev
+vp run build
+vp run preview
 ```
 
 ## 运行检查
 
 ```bash
-pnpm vue-tsc --noEmit   # 类型检查
+vp run lint
 ```
 
 ## 技术栈 & 代码风格
