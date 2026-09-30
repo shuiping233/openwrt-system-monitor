@@ -125,7 +125,7 @@ const pageSizePairs = computed(() => {
                   class="w-full bg-transparent text-xs py-2 text-white outline-none"
                   @change="onHandleCustomPageSizeChange"
                 />
-                <span class="text-[10px] text-slate-500 whitespace-nowrap">条</span>
+                <span class="text-xs text-slate-500 whitespace-nowrap">条</span>
               </div>
             </template>
           </div>
@@ -142,7 +142,7 @@ const pageSizePairs = computed(() => {
                 class="w-full bg-transparent text-xs py-2 text-white outline-none"
                 @change="onHandleCustomPageSizeChange"
               />
-              <span class="text-[10px] text-slate-500 whitespace-nowrap">条</span>
+              <span class="text-xs text-slate-500 whitespace-nowrap">条</span>
             </div>
           </div>
         </div>
@@ -281,7 +281,7 @@ const pageSizePairs = computed(() => {
               class="w-full bg-transparent text-xs text-center text-white outline-none"
               @change="onJumpToPage"
             />
-            <span class="text-[10px] text-slate-500 whitespace-nowrap">/ {{ pageCount }}</span>
+            <span class="text-xs text-slate-500 whitespace-nowrap">/ {{ pageCount }}</span>
           </div>
           <div class="flex gap-2">
             <button
