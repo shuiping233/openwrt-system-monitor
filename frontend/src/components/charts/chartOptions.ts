@@ -34,8 +34,10 @@ export function buildSingleSeriesOption(params: {
   return {
     animation: false,
     backgroundColor: "transparent",
+    color: [params.color],
     tooltip: {
       trigger: "axis",
+      axisPointer: { animation: false },
       backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
       formatter: (raw) => {
@@ -71,8 +73,13 @@ export function buildSingleSeriesOption(params: {
         showSymbol: false,
         smooth: false,
         data: params.data,
+        itemStyle: { color: params.color },
         lineStyle: { width: 2, color: params.color },
         areaStyle: { opacity: 0.1, color: params.color },
+        emphasis: {
+          lineStyle: { width: 2, color: params.color },
+          areaStyle: { opacity: 0.15, color: params.color },
+        },
       },
     ],
   };
@@ -90,15 +97,22 @@ export function buildMultiSeriesOption(params: {
     showSymbol: false,
     smooth: false,
     data: item.data,
+    itemStyle: { color: item.color },
     lineStyle: { width: 2, color: item.color },
     areaStyle: item.area ? { opacity: 0.1, color: item.color } : undefined,
+    emphasis: {
+      lineStyle: { width: 2, color: item.color },
+      areaStyle: item.area ? { opacity: 0.15, color: item.color } : undefined,
+    },
   }));
 
   return {
     animation: false,
     backgroundColor: "transparent",
+    color: params.seriesList.map((item) => item.color),
     tooltip: {
       trigger: "axis",
+      axisPointer: { animation: false },
       backgroundColor: ink.tooltip,
       textStyle: { color: "#fff" },
       formatter: (raw) => {

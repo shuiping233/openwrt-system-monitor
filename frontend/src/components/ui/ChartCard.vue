@@ -18,7 +18,7 @@ let resizeObserver: ResizeObserver | null = null;
 
 const syncOption = () => {
   if (!chartInstance) return;
-  chartInstance.setOption(props.option, { notMerge: true, lazyUpdate: true });
+  chartInstance.setOption(props.option, { replaceMerge: ["series"] });
 };
 
 const resizeIfVisible = () => {
