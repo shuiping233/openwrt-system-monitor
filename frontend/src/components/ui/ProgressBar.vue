@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { cn } from "../../lib/ui";
 
 const props = withDefaults(
@@ -28,7 +29,13 @@ const toneClass = {
   cyan: "bg-chart-7",
 };
 
-const percent = `${Math.min(100, Math.max(0, (props.value / props.max) * 100))}%`;
+const percent = computed(() => {
+  if (!Number.isFinite(props.value) || !Number.isFinite(props.max) || props.max <= 0) {
+    return "0%";
+  }
+  const ratio = Math.min(100, Math.max(0, (props.value / props.max) * 100));
+  return `${ratio}%`;
+});
 </script>
 
 <template>

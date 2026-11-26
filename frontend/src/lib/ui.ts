@@ -42,7 +42,13 @@ export const badgeBase = "bg-secondary text-card-foreground rounded px-2 py-1 te
 export const switchTrack =
   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors";
 
-export const switchThumb = "inline-block h-4 w-4 transform rounded-full bg-white transition-transform";
+export const switchThumb =
+  "inline-block h-4 w-4 transform rounded-full bg-white transition-transform";
+
+export const offscreenTextarea = "fixed top-0 left-0 w-px h-px opacity-0 pointer-events-none";
+
+export const checkboxBase =
+  "w-4 h-4 rounded border-input text-primary-soft focus:ring-ring bg-secondary";
 
 export const throughputTone: Record<string, string> = {
   "B/S": "",
@@ -59,9 +65,9 @@ export function throughputToneClass(unit: string): string {
 }
 
 export const statusTone: Record<string, string> = {
-  "运行中": "text-success",
-  "刷新中": "text-primary-soft",
-  "错误": "text-destructive-soft",
+  运行中: "text-success",
+  刷新中: "text-primary-soft",
+  错误: "text-destructive-soft",
 };
 
 export function statusToneClass(status: string): string {
