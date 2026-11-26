@@ -32,7 +32,7 @@ func main() {
 		trafficCaptureInterfaceName = flag.String("traffic-capture-interface-name", "auto", "traffic capture interface name (auto picks highest-priority LAN interface)")
 		trafficKeyExpiredTime       = flag.Duration("traffic-key-expired-time", model.MinServiceRunDuration, "metric update interval")
 		dnsServerIp                 = flag.String("dns-server-ip", "127.0.0.1", "dns server ip , ipv6 support , only support tcp or udp 53 port dns")
-		dnsQueryTimeout             = flag.Duration("dns-query-timeout", 1*time.Second, "dns query timeout")
+		dnsQueryTimeout             = flag.Duration("dns-query-timeout", 10*time.Second, "dns query timeout")
 		enableOpenAPI               = flag.Bool("enable-openapi", true, "expose OpenAPI v3.1 JSON at /openapi.json")
 	)
 	flag.Parse()

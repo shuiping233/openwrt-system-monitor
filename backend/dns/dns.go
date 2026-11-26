@@ -10,13 +10,18 @@ import (
 	"time"
 )
 
-const DnsCacheExpireTime = 5 * time.Minute
+const (
+	DnsCacheExpireTime      = 5 * time.Minute
+	NegativeCacheExpireTime = 30 * time.Second
+	maxConcurrentLookups    = 16
+)
 
 type DnsQueryService struct {
 	dnsCache        sync.Map
 	resolver        *net.Resolver
 	queryTimeout    time.Duration
 	neighborService *NeighborService
+	lookupHostFn    func(ctx context.Context, ip string) ([]string, error)
 }
 
 func NewDnsQueryService(dnsIp string, queryTimeout time.Duration) *DnsQueryService {
@@ -39,46 +44,117 @@ func NewDnsQueryService(dnsIp string, queryTimeout time.Duration) *DnsQueryServi
 }
 
 func (dqs *DnsQueryService) LookupAddr(ips []string) (model.DnsResult, error) {
-	result := make(model.DnsResult, len(ips))
+	return dqs.LookupAddrContext(context.Background(), ips)
+}
 
-	// TODO 可以改成异步并发查,但是我觉得性能应该够,先这样吧
+func (dqs *DnsQueryService) LookupAddrContext(ctx context.Context, ips []string) (model.DnsResult, error) {
+	result := make(model.DnsResult, len(ips))
+	if len(ips) == 0 {
+		return result, nil
+	}
+
+	seen := make(map[string]struct{}, len(ips))
+	uncached := make([]string, 0, len(ips))
+	now := time.Now()
+
 	for _, ip := range ips {
-		rawCache, ok := dqs.dnsCache.Load(ip)
-		if ok {
-			cache, ok := rawCache.(model.CacheDnsValue)
-			if !ok {
-				log.Printf("get dns cache %q failed : not valid %T ", ip, model.CacheValue{})
-			}
-			if len(cache.Data) > 0 && cache.ExpireAt.After(time.Now()) {
-				result[ip] = cache.Data
+		if _, ok := seen[ip]; ok {
+			continue
+		}
+		seen[ip] = struct{}{}
+
+		if rawCache, ok := dqs.dnsCache.Load(ip); ok {
+			cache, valid := rawCache.(model.CacheDnsValue)
+			if !valid {
+				log.Printf("get dns cache %q failed : not valid %T ", ip, model.CacheDnsValue{})
+			} else if cache.ExpireAt.After(now) {
+				if len(cache.Data) > 0 {
+					result[ip] = cache.Data
+				}
 				continue
 			}
 		}
-		ctx, cancel := context.WithTimeout(context.Background(), dqs.queryTimeout)
-		names, err := dqs.resolver.LookupAddr(ctx, ip)
-		cancel()
-		if err != nil || len(names) == 0 {
-			// 查询失败如果打印出来会导致有几吨的日志
-			// log.Printf("Dns query for %q failed: %s\n", ip, err)
-			names = dqs.LookupIpv6ByNeighborService(ip)
-		}
+		uncached = append(uncached, ip)
+	}
 
-		if len(names) == 0 {
-			continue
-		}
+	if len(uncached) == 0 {
+		return result, nil
+	}
 
-		hostnameList := make([]string, 0, len(names))
-		for _, name := range names {
-			name = strings.TrimSuffix(name, ".")
+	workerCount := min(maxConcurrentLookups, len(uncached))
+	jobs := make(chan string, len(uncached))
+	for _, ip := range uncached {
+		jobs <- ip
+	}
+	close(jobs)
+
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	wg.Add(workerCount)
+	for range workerCount {
+		go func() {
+			defer wg.Done()
+			for ip := range jobs {
+				if ctx.Err() != nil {
+					return
+				}
+				hostnames := dqs.lookupSingle(ctx, ip)
+				if len(hostnames) > 0 {
+					mu.Lock()
+					result[ip] = hostnames
+					mu.Unlock()
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	return result, nil
+}
+
+func (dqs *DnsQueryService) lookupSingle(parentCtx context.Context, ip string) []string {
+	ctx, cancel := context.WithTimeout(parentCtx, dqs.queryTimeout)
+	defer cancel()
+
+	var names []string
+	var err error
+	if dqs.lookupHostFn != nil {
+		names, err = dqs.lookupHostFn(ctx, ip)
+	} else {
+		names, err = dqs.resolver.LookupAddr(ctx, ip)
+	}
+
+	if err != nil || len(names) == 0 {
+		names = dqs.LookupIpv6ByNeighborService(ip)
+	}
+
+	if len(names) == 0 {
+		// 仅在非外部上下文取消时做短时间负缓存，避免不可达公网 IP 频繁重试
+		if parentCtx.Err() == nil {
+			dqs.dnsCache.Store(ip, model.CacheDnsValue{
+				ExpireAt: time.Now().Add(NegativeCacheExpireTime),
+				Data:     nil,
+			})
+		}
+		return nil
+	}
+
+	hostnameList := make([]string, 0, len(names))
+	for _, name := range names {
+		name = strings.TrimSuffix(name, ".")
+		if name != "" {
 			hostnameList = append(hostnameList, name)
 		}
-		dqs.dnsCache.Store(ip, model.CacheDnsValue{
-			ExpireAt: time.Now().Add(DnsCacheExpireTime),
-			Data:     hostnameList,
-		})
-		result[ip] = hostnameList
 	}
-	return result, nil
+	if len(hostnameList) == 0 {
+		return nil
+	}
+
+	dqs.dnsCache.Store(ip, model.CacheDnsValue{
+		ExpireAt: time.Now().Add(DnsCacheExpireTime),
+		Data:     hostnameList,
+	})
+	return hostnameList
 }
 
 func (dqs *DnsQueryService) LookupIpv6ByNeighborService(ip string) []string {
@@ -93,7 +169,6 @@ func (dqs *DnsQueryService) LookupIpv6ByNeighborService(ip string) []string {
 	}
 	dqs.neighborService.ActiveSignal()
 
-	// IPv6 -> MAC
 	mac := dqs.neighborService.GetMac(ip)
 	if mac == "" {
 		return result
@@ -103,7 +178,6 @@ func (dqs *DnsQueryService) LookupIpv6ByNeighborService(ip string) []string {
 		return result
 	}
 
-	// 拿着 IPv4 去递归查一下主机名
 	v4Res, _ := dqs.LookupAddr([]string{v4})
 	if hostnameList, exists := v4Res[v4]; exists && len(hostnameList) > 0 {
 		result = hostnameList

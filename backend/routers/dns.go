@@ -50,7 +50,10 @@ func RegisterDnsRoutes(api huma.API) {
 			return nil, huma.Error400BadRequest(`"ip" parameter is empty`)
 		}
 
-		results, err := dnsQueryService.LookupAddr(finalIps)
+		lookupCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		defer cancel()
+
+		results, err := dnsQueryService.LookupAddrContext(lookupCtx, finalIps)
 		if err != nil {
 			return nil, huma.Error500InternalServerError(err.Error())
 		}
