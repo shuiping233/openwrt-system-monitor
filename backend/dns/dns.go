@@ -82,8 +82,6 @@ func (dqs *DnsQueryService) LookupAddrContext(ctx context.Context, ips []string)
 			} else if cache.ExpireAt.After(now) {
 				if len(cache.Data) > 0 {
 					result[ip] = cache.Data
-				} else {
-					log.Printf("[dns-debug] ip=%s skipped_by=negative_cache remaining=%s", ip, cache.ExpireAt.Sub(now).Round(time.Millisecond))
 				}
 				continue
 			}
@@ -130,7 +128,6 @@ func (dqs *DnsQueryService) lookupSingle(parentCtx context.Context, ip string) [
 	ctx, cancel := context.WithTimeout(parentCtx, dqs.queryTimeout)
 	defer cancel()
 
-	start := time.Now()
 	var names []string
 	var err error
 	if dqs.lookupHostFn != nil {
@@ -140,13 +137,6 @@ func (dqs *DnsQueryService) lookupSingle(parentCtx context.Context, ip string) [
 	}
 
 	if err != nil || len(names) == 0 {
-		log.Printf(
-			"[dns-debug] ptr_failed ip=%s elapsed=%s err=%v names=%v",
-			ip,
-			time.Since(start).Round(time.Millisecond),
-			err,
-			names,
-		)
 		names = dqs.LookupIpv6ByNeighborService(ip)
 	}
 
@@ -193,20 +183,16 @@ func (dqs *DnsQueryService) LookupIpv6ByNeighborService(ip string) []string {
 
 	mac := dqs.neighborService.GetMac(ip)
 	if mac == "" {
-		log.Printf("[dns-debug] neighbor_failed ip=%s reason=mac_not_found", ip)
 		return result
 	}
 	v4 := dqs.neighborService.GetV4ByMac(mac)
 	if v4 == "" {
-		log.Printf("[dns-debug] neighbor_failed ip=%s mac=%s reason=ipv4_not_found_for_mac", ip, mac)
 		return result
 	}
 
 	v4Res, _ := dqs.LookupAddr([]string{v4})
 	if hostnameList, exists := v4Res[v4]; exists && len(hostnameList) > 0 {
 		result = hostnameList
-	} else {
-		log.Printf("[dns-debug] neighbor_failed ip=%s mac=%s v4=%s reason=v4_ptr_empty", ip, mac, v4)
 	}
 	return result
 }
