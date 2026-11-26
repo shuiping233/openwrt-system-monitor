@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/dustin/go-humanize"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -16,13 +17,13 @@ func TestConvertBytes(t *testing.T) {
 		expected1 float64
 		expected2 string
 	}{
-		{"100 B/S -> 1 00B/S", float64(100), model.BSecond, float64(100), model.BSecond},
-		{"1000 B/S -> 1 KB/S", float64(1000), model.BSecond, float64(1), model.KbSecond},
-		{"-> 1 MB/S", float64(1000 * 1000), model.BSecond, float64(1), model.MbSecond},
-		{"-> 1 GB/S", float64(1000 * 1000 * 1000), model.BSecond, float64(1), model.GbSecond},
-		{"-> 1 TB/S", float64(1000 * 1000 * 1000 * 1000), model.BSecond, float64(1), model.TbSecond},
-		{"-> 1 PB/S", float64(1000 * 1000 * 1000 * 1000 * 1000), model.BSecond, float64(1), model.PbSecond},
-		{"-> 1000 PB/S", float64(1000 * 1000 * 1000 * 1000 * 1000 * 1000), model.BSecond, float64(1000), model.PbSecond},
+		{"100 B/S -> 100 B/S", float64(100), model.BSecond, float64(100), model.BSecond},
+		{"1 KiB/S -> 1 KB/S", float64(humanize.KiByte), model.BSecond, float64(1), model.KbSecond},
+		{"-> 1 MB/S", float64(humanize.MiByte), model.BSecond, float64(1), model.MbSecond},
+		{"-> 1 GB/S", float64(humanize.GiByte), model.BSecond, float64(1), model.GbSecond},
+		{"-> 1 TB/S", float64(humanize.TiByte), model.BSecond, float64(1), model.TbSecond},
+		{"-> 1 PB/S", float64(humanize.PiByte), model.BSecond, float64(1), model.PbSecond},
+		{"-> 1024 PB/S", float64(humanize.PiByte) * 1024, model.BSecond, float64(1024), model.PbSecond},
 		{"error input -1", float64(-1), model.BSecond, float64(-1), model.BSecond},
 		{"error input 0", float64(0), model.BSecond, float64(0), model.BSecond},
 		{"error input unit", float64(1000 * 1000), "K", float64(1000 * 1000), "K"},

@@ -13,9 +13,20 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dustin/go-humanize"
 	"github.com/vishvananda/netlink"
 )
 
+var iecScaleMultipliers = []float64{
+	float64(humanize.Byte),
+	float64(humanize.KiByte),
+	float64(humanize.MiByte),
+	float64(humanize.GiByte),
+	float64(humanize.TiByte),
+	float64(humanize.PiByte),
+}
+
+// ConvertBytes scales bytes/rate using IEC (1024-based) steps from go-humanize while preserving unit lists.
 // If "unit" is unknown unit , return unchanged.
 func ConvertBytes(bytes float64, unit string) (float64, string) {
 	unit = TrimBytesUnit(unit)
@@ -26,18 +37,16 @@ func ConvertBytes(bytes float64, unit string) (float64, string) {
 	}
 
 	unitListIndex := FindIndex(unitList, unit)
-	if unitListIndex < 0 {
+	if unitListIndex < 0 || bytes < 0 {
 		return bytes, unit
 	}
-	newBytes := bytes / 1024
-	if newBytes < 1 {
-		return bytes, unit
+
+	baseBytes := bytes * iecScaleMultipliers[unitListIndex]
+	targetIdx := unitListIndex
+	for targetIdx+1 < len(unitList) && targetIdx+1 < len(iecScaleMultipliers) && baseBytes >= iecScaleMultipliers[targetIdx+1] {
+		targetIdx++
 	}
-	newUnitListIndex := unitListIndex + 1
-	if newUnitListIndex >= len(unitList) {
-		return bytes, unit
-	}
-	return ConvertBytes(newBytes, unitList[newUnitListIndex])
+	return baseBytes / iecScaleMultipliers[targetIdx], unitList[targetIdx]
 }
 
 func TrimBytesUnit(unit string) string {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"openwrt-diskio-api/backend/model"
+	"sync"
 	"sync/atomic"
 	"time"
 )
@@ -14,6 +15,8 @@ type DynamicMetricService struct {
 	lastRequestTimeUnix int64
 	reader              FsReaderInterface
 	dynamicMetric       *model.DynamicMetric
+	rolesMu             sync.RWMutex
+	networkRoles        map[string]InterfaceRoleInfo
 }
 
 func NewDynamicMetricService(reader FsReaderInterface, updateInterval uint) *DynamicMetricService {
@@ -23,7 +26,24 @@ func NewDynamicMetricService(reader FsReaderInterface, updateInterval uint) *Dyn
 		lastRequestTimeUnix: time.Now().UnixNano(),
 		reader:              reader,
 		dynamicMetric:       &model.DynamicMetric{},
+		networkRoles:        map[string]InterfaceRoleInfo{},
 	}
+}
+
+func (dms *DynamicMetricService) SetNetworkRoles(roles map[string]InterfaceRoleInfo) {
+	dms.rolesMu.Lock()
+	defer dms.rolesMu.Unlock()
+	copied := make(map[string]InterfaceRoleInfo, len(roles))
+	for k, v := range roles {
+		copied[k] = v
+	}
+	dms.networkRoles = copied
+}
+
+func (dms *DynamicMetricService) getNetworkRoles() map[string]InterfaceRoleInfo {
+	dms.rolesMu.RLock()
+	defer dms.rolesMu.RUnlock()
+	return dms.networkRoles
 }
 
 func (dms *DynamicMetricService) ActiveSignal() {
@@ -77,7 +97,7 @@ func (dms *DynamicMetricService) Run(ctx context.Context) {
 			if elapsed <= 0 {
 				continue
 			}
-			networkMetric := ReadNetworkMetric(reader, &netSnap, updateIntervalSecond)
+			networkMetric := ReadNetworkMetric(reader, &netSnap, updateIntervalSecond, dms.getNetworkRoles())
 			cpuMetric := ReadCpuMetric(reader, &cpuSnap)
 			storageMetric := ReadStorageMetric(reader, diskSnap, updateIntervalSecond)
 			memoryMetric := ReadMemoryMetric(reader)

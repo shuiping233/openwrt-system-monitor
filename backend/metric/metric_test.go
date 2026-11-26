@@ -402,3 +402,56 @@ func TestSelectPrivateAddress(t *testing.T) {
 		})
 	}
 }
+
+func TestReadCpuMetric_SplitTotalAndCores(t *testing.T) {
+	reader := &TestReader{}
+	reader.On("ReadFile", testProcPaths.CpuUsage()).Return(`cpu  100 0 100 800 0 0 0 0 0 0
+cpu0 50 0 50 400 0 0 0 0 0 0
+cpu1 50 0 50 400 0 0 0 0 0 0`, nil)
+	reader.On("ReadFile", testProcPaths.CpuTemp()).Return("", errors.New("no thermal"))
+
+	snap := &model.CpuSnap{
+		AllCycles:   500,
+		AllCoreIdle: 400,
+		Cores: []model.CpuSnapUnit{
+			{Cycles: 250, Idle: 200},
+			{Cycles: 250, Idle: 200},
+		},
+	}
+
+	res := ReadCpuMetric(reader, snap)
+	assert.Nil(t, res.Total.Temperature)
+	assert.Len(t, res.Cores, 2)
+	assert.Equal(t, "cpu0", res.Cores[0].Name)
+	assert.Equal(t, "cpu1", res.Cores[1].Name)
+	assert.InDelta(t, 20.0, res.Total.Usage.Value, 0.01)
+}
+
+func TestReadNetworkMetric_RoleTaggedAndSorted(t *testing.T) {
+	reader := &TestReader{}
+	reader.On("ReadFile", testProcPaths.NetworkDeviceIo()).Return(`
+  lo: 100 0 0 0 0 0 0 0 100 0 0 0 0 0 0 0
+  pppoe-wan: 2048 0 0 0 0 0 0 0 1024 0 0 0 0 0 0 0
+  br-lan: 1024 0 0 0 0 0 0 0 512 0 0 0 0 0 0 0
+`, nil)
+
+	snap := &model.NetSnap{
+		Interfaces: map[string]model.NetSnapUnit{
+			"pppoe-wan": {RxBytes: 0, TxBytes: 0},
+			"br-lan":    {RxBytes: 0, TxBytes: 0},
+		},
+	}
+	roles := map[string]InterfaceRoleInfo{
+		"pppoe-wan": {Role: model.InterfaceRoleWan},
+		"br-lan":    {Role: model.InterfaceRoleLan},
+	}
+
+	res := ReadNetworkMetric(reader, snap, 1, roles)
+	assert.Len(t, res.Interfaces, 2)
+	assert.Equal(t, "br-lan", res.Interfaces[0].Name)
+	assert.Equal(t, model.InterfaceRoleLan, res.Interfaces[0].Role)
+	assert.Equal(t, "pppoe-wan", res.Interfaces[1].Name)
+	assert.Equal(t, model.InterfaceRoleWan, res.Interfaces[1].Role)
+	assert.Equal(t, 3.0, res.Total.Incoming.Value)
+	assert.Equal(t, model.KbSecond, res.Total.Incoming.Unit)
+}

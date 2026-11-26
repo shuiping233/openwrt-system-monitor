@@ -57,7 +57,13 @@ func (b *BackgroundService) UpdateStaticMetric() {
 	updateInterval := b.UpdateStaticMetricInterval
 
 	staticSystemMetric := ReadStaticSystemMetric(b.Reader, b.Runner)
-	staticNetworkMetric := ReadStaticNetworkMetric(b.Reader, b.Runner)
+	staticNetworkMetric, roles := ReadStaticNetworkMetric(b.Reader, b.Runner, nil)
+	if b.dynamicMetricService != nil {
+		b.dynamicMetricService.SetNetworkRoles(roles.Roles)
+	}
+	if b.TrafficCaptureInterfaceName == "" || b.TrafficCaptureInterfaceName == "auto" {
+		b.TrafficCaptureInterfaceName = SelectPrimaryLanInterface(roles)
+	}
 
 	jsonBytes, err := json.Marshal(&model.StaticMetric{
 		Network: staticNetworkMetric,
@@ -93,6 +99,8 @@ func (b *BackgroundService) RunDynamicMetricService(ctx context.Context) {
 			b.UpdateDynamicMetricInterval,
 		)
 	}
+	_, roles := ReadStaticNetworkMetric(b.Reader, b.Runner, nil)
+	b.dynamicMetricService.SetNetworkRoles(roles.Roles)
 
 	go b.dynamicMetricService.Run(ctx)
 	b.UpdateDynamicMetric()

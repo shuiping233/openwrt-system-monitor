@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net/netip"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -271,9 +272,9 @@ func ReadPrivateIpv4Addresses(runner CommandRunnerInterface) (cidrs []string) {
 	return cidrs
 }
 
-// "result" must be not nil
-func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, result model.StaticNetworkMetric) {
-	if result == nil {
+// "interfaces" must be not nil
+func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, interfaces map[string]*model.StaticNetworkInterfaceMetric) {
+	if interfaces == nil {
 		return
 	}
 
@@ -282,16 +283,6 @@ func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, result model.S
 	if err != nil {
 		return
 	}
-
-	// example :
-	// 16: br-lan    inet 192.168.0.1/24 brd 192.168.0.255 scope global br-lan\       valid_lft forever preferred_lft forever
-	// 0   1         2    3              4   5             6     7      8             9         10      11            12
-
-	// 16: br-lan    inet6 xxxx:xxxx:xxxx:xxxx::1/64 scope global dynamic noprefixroute \       valid_lft 3028sec preferred_lft 3028sec
-	// 0   1         2     3                         4     5      6       7             8       9         10      11            12
-
-	// 16: br-lan    inet6 fe80::8409:9bff:fe6b:79ca/64 scope link \       valid_lft forever preferred_lft forever
-	// 0   1         2     3                            4     5    6       7         8       9             10
 
 	for _, l := range strings.Split(raw, "\n") {
 		fields := strings.Fields(l)
@@ -308,10 +299,15 @@ func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, result model.S
 		default:
 			continue
 		}
-		interfaceInfo, exists := result[networkDeviceName]
+		interfaceInfo, exists := interfaces[networkDeviceName]
 		if !exists {
-			interfaceInfo = model.StaticNetworkInterfaceMetric{}
-			result[networkDeviceName] = interfaceInfo
+			interfaceInfo = &model.StaticNetworkInterfaceMetric{
+				Name: networkDeviceName,
+				Role: model.InterfaceRoleOther,
+				Ipv4: []string{},
+				Ipv6: []string{},
+			}
+			interfaces[networkDeviceName] = interfaceInfo
 		}
 		if ipv4 != "" {
 			interfaceInfo.Ipv4 = append(interfaceInfo.Ipv4, ipv4)
@@ -319,7 +315,6 @@ func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, result model.S
 		if ipv6 != "" {
 			interfaceInfo.Ipv6 = append(interfaceInfo.Ipv6, ipv6)
 		}
-		result[networkDeviceName] = interfaceInfo
 	}
 }
 
@@ -370,7 +365,7 @@ func readDefaultGateway(reader FsReaderInterface) string {
 	return model.StringDefault
 }
 
-func readDiskUsage(reader FsReaderInterface, metric model.StorageMetric) {
+func readDiskUsage(reader FsReaderInterface, devices map[string]*model.StorageDeviceMetric) {
 	raw, err := reader.ReadFile(procPaths.StorageDeviceMounts())
 	if err != nil {
 		return
@@ -386,7 +381,6 @@ func readDiskUsage(reader FsReaderInterface, metric model.StorageMetric) {
 		mountPoint := fields[1]
 		fsType := fields[2]
 
-		// 过滤掉虚拟文件系统和不需要的
 		if strings.HasPrefix(deviceName, "none") ||
 			fsType == "proc" ||
 			fsType == "sysfs" ||
@@ -397,12 +391,7 @@ func readDiskUsage(reader FsReaderInterface, metric model.StorageMetric) {
 			continue
 		}
 
-		// OpenWrt 特例：overlayfs 通常基于 /dev/...，但在 /proc/mounts 里可能是 "overlay"
-		// 我们可以暂时忽略 overlay 的统计，或者通过 cat /proc/mounts 找到其下层的设备
-		// 这里为了通用性，如果 devSource 看起来是个设备路径（以 /dev 开头），我们就统计它
 		if !strings.HasPrefix(deviceName, "/dev/") {
-			// 如果是 /dev/root 这种软链接情况，也可以处理，这里简化为只处理绝对路径
-			// 实际上 OpenWrt 的 rootfs_data 通常在 /dev/mmcblk2p2 之类
 			continue
 		}
 
@@ -425,29 +414,17 @@ func readDiskUsage(reader FsReaderInterface, metric model.StorageMetric) {
 		convertUsed, usedUnit := utils.ConvertBytes(float64(used), model.Byte)
 		percent := float64(used) / float64(total) * 100
 
-		// deviceMetric, exist := metric[deviceName]
-		// if !exist {
-		// 	continue
-		// }
-
-		metric[deviceName] = model.StorageIoMetric{
-			Read: model.MetricUnit{
-				Value: -1,
-				Unit:  "",
-			},
-			Write: model.MetricUnit{
-				Value: -1,
-				Unit:  "",
-			},
-			Total: model.MetricUnit{
+		devices[deviceName] = &model.StorageDeviceMetric{
+			Name: deviceName,
+			Total: &model.MetricUnit{
 				Value: convertTotal,
 				Unit:  totalUnit,
 			},
-			Used: model.MetricUnit{
+			Used: &model.MetricUnit{
 				Value: convertUsed,
 				Unit:  usedUnit,
 			},
-			UsedPercent: model.MetricUnit{
+			UsedPercent: &model.MetricUnit{
 				Value: percent,
 				Unit:  model.Percent,
 			},
@@ -455,12 +432,22 @@ func readDiskUsage(reader FsReaderInterface, metric model.StorageMetric) {
 	}
 }
 
-func readDiskIoStats(reader FsReaderInterface, metric model.StorageMetric, lastSnap model.DiskSnap, updateInterval uint) {
+func readDiskIoStats(
+	reader FsReaderInterface,
+	devices map[string]*model.StorageDeviceMetric,
+	lastSnap model.DiskSnap,
+	updateInterval uint,
+) model.StorageIoTotal {
+	var totalReadRaw, totalWriteRaw float64
+
 	raw, err := reader.ReadFile(procPaths.StorageDeviceIo())
 	if err != nil {
-		return
+		return model.StorageIoTotal{
+			Read:  model.MetricUnit{Value: 0, Unit: model.BSecond},
+			Write: model.MetricUnit{Value: 0, Unit: model.BSecond},
+		}
 	}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for _, line := range strings.Split(raw, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 14 {
 			continue
@@ -479,37 +466,57 @@ func readDiskIoStats(reader FsReaderInterface, metric model.StorageMetric, lastS
 		readRate := utils.CalculateRate(readBytesNow, lastSnap[deviceName].ReadBytes, updateInterval)
 		writeRate := utils.CalculateRate(writeBytesNow, lastSnap[deviceName].WriteBytes, updateInterval)
 
-		readRate, readDeltaUnit := utils.ConvertBytes(readRate, model.BSecond)
-		writeRate, WriteDeltaUnit := utils.ConvertBytes(writeRate, model.BSecond)
-
-		deviceMetric, exist := metric[deviceName]
+		deviceMetric, exist := devices[deviceName]
 		if !exist {
 			continue
 		}
 
-		deviceMetric.Read = model.MetricUnit{
-			Value: readRate,
+		if readRate > 0 {
+			totalReadRaw += readRate
+		}
+		if writeRate > 0 {
+			totalWriteRaw += writeRate
+		}
+
+		convRead, readDeltaUnit := utils.ConvertBytes(max(0, readRate), model.BSecond)
+		convWrite, writeDeltaUnit := utils.ConvertBytes(max(0, writeRate), model.BSecond)
+
+		deviceMetric.Read = &model.MetricUnit{
+			Value: convRead,
 			Unit:  readDeltaUnit,
 		}
-		deviceMetric.Write = model.MetricUnit{
-			Value: writeRate,
-			Unit:  WriteDeltaUnit,
+		deviceMetric.Write = &model.MetricUnit{
+			Value: convWrite,
+			Unit:  writeDeltaUnit,
 		}
-		metric[deviceName] = deviceMetric
 
 		lastSnap[deviceName] = model.DiskSnapUnit{
 			ReadBytes:  readBytesNow,
 			WriteBytes: writeBytesNow,
 		}
 	}
+
+	totalRead, totalReadUnit := utils.ConvertBytes(totalReadRaw, model.BSecond)
+	totalWrite, totalWriteUnit := utils.ConvertBytes(totalWriteRaw, model.BSecond)
+	return model.StorageIoTotal{
+		Read:  model.MetricUnit{Value: totalRead, Unit: totalReadUnit},
+		Write: model.MetricUnit{Value: totalWrite, Unit: totalWriteUnit},
+	}
 }
 
-func ReadNetworkMetric(reader FsReaderInterface, lastSnap *model.NetSnap, updateInterval uint) model.NetworkMetric {
+func ReadNetworkMetric(
+	reader FsReaderInterface,
+	lastSnap *model.NetSnap,
+	updateInterval uint,
+	roles map[string]InterfaceRoleInfo,
+) model.NetworkMetric {
 	if lastSnap == nil {
 		panic("ReadNetworkMetric lastSnap is nil")
 	}
 
-	result := model.NetworkMetric{}
+	result := model.NetworkMetric{
+		Interfaces: []model.NetworkInterfaceIoMetric{},
+	}
 
 	data, _ := reader.ReadFile(procPaths.NetworkDeviceIo())
 
@@ -537,30 +544,47 @@ func ReadNetworkMetric(reader FsReaderInterface, lastSnap *model.NetSnap, update
 
 		rxRate := utils.CalculateRate(rxNow, lastUnit.RxBytes, updateInterval)
 		txRate := utils.CalculateRate(txNow, lastUnit.TxBytes, updateInterval)
-		totalRxRateNow += rxRate
-		totalTxRateNow += txRate
+		if rxRate > 0 {
+			totalRxRateNow += rxRate
+		}
+		if txRate > 0 {
+			totalTxRateNow += txRate
+		}
 
 		lastSnap.Interfaces[interfaceName] = model.NetSnapUnit{
 			RxBytes: rxNow,
 			TxBytes: txNow,
 		}
 
-		rxRate, rxUnit := utils.ConvertBytes(rxRate, model.BSecond)
-		txRate, txUnit := utils.ConvertBytes(txRate, model.BSecond)
+		rxRate, rxUnit := utils.ConvertBytes(max(0, rxRate), model.BSecond)
+		txRate, txUnit := utils.ConvertBytes(max(0, txRate), model.BSecond)
 
-		result[interfaceName] = model.NetworkIoMetric{
+		role := model.InterfaceRoleOther
+		if info, ok := roles[interfaceName]; ok {
+			role = info.Role
+		} else if IsVirtualInterface(interfaceName, "") {
+			role = model.InterfaceRoleVirtual
+		}
+
+		result.Interfaces = append(result.Interfaces, model.NetworkInterfaceIoMetric{
+			Name:     interfaceName,
+			Role:     role,
 			Incoming: model.MetricUnit{Value: rxRate, Unit: rxUnit},
 			Outgoing: model.MetricUnit{Value: txRate, Unit: txUnit},
-		}
+		})
 	}
+
+	sort.Slice(result.Interfaces, func(i, j int) bool {
+		return result.Interfaces[i].Name < result.Interfaces[j].Name
+	})
 
 	totalRxRate, totalRxUnit := utils.ConvertBytes(totalRxRateNow, model.BSecond)
 	totalTxRate, totalTxUnit := utils.ConvertBytes(totalTxRateNow, model.BSecond)
 
-	result.SetTotal(
-		totalRxRate, totalRxUnit,
-		totalTxRate, totalTxUnit,
-	)
+	result.Total = model.NetworkIoMetric{
+		Incoming: model.MetricUnit{Value: totalRxRate, Unit: totalRxUnit},
+		Outgoing: model.MetricUnit{Value: totalTxRate, Unit: totalTxUnit},
+	}
 
 	return result
 }
@@ -569,27 +593,43 @@ func ReadCpuMetric(reader FsReaderInterface, lastSnap *model.CpuSnap) model.CpuM
 	if lastSnap == nil {
 		panic("ReadCpuMetric lastSnap is nil")
 	}
-	nowMetric := model.CpuMetric{}
 
 	totalUsage, coresUsage := readTotalCpuUsage(reader, lastSnap)
 	temperature, temperatureUnit := readCpuTemperature(reader)
-	nowMetric.SetTotal(
-		totalUsage, model.Percent, temperature, temperatureUnit,
-	)
 
+	var tempMetric *model.MetricUnit
+	if temperature >= 0 {
+		tempMetric = &model.MetricUnit{
+			Value: temperature,
+			Unit:  temperatureUnit,
+		}
+	}
+
+	cores := make([]model.CpuCoreMetric, 0, len(coresUsage))
 	for index, usage := range coresUsage {
-		nowMetric["cpu"+strconv.Itoa(index)] = model.CpuUsageMetric{
+		if usage < 0 {
+			usage = 0
+		}
+		cores = append(cores, model.CpuCoreMetric{
+			Name: "cpu" + strconv.Itoa(index),
 			Usage: model.MetricUnit{
 				Value: usage,
 				Unit:  model.Percent,
 			},
-			Temperature: model.MetricUnit{
-				Value: temperature,
-				Unit:  temperatureUnit,
-			},
-		}
+			Temperature: tempMetric,
+		})
 	}
-	return nowMetric
+
+	return model.CpuMetric{
+		Total: model.CpuUsageMetric{
+			Usage: model.MetricUnit{
+				Value: max(0, totalUsage),
+				Unit:  model.Percent,
+			},
+			Temperature: tempMetric,
+		},
+		Cores: cores,
+	}
 }
 
 func ReadMemoryMetric(reader FsReaderInterface) model.MemoryMetric {
@@ -828,31 +868,89 @@ func ReadStaticSystemMetric(reader FsReaderInterface, runner CommandRunnerInterf
 	return result
 }
 
-func ReadStaticNetworkMetric(reader FsReaderInterface, runner CommandRunnerInterface) model.StaticNetworkMetric {
-	result := model.StaticNetworkMetric{}
+func ReadStaticNetworkMetric(
+	reader FsReaderInterface,
+	runner CommandRunnerInterface,
+	nl NetlinkProvider,
+) (model.StaticNetworkMetric, NetworkRolesResult) {
+	ifaceMap := make(map[string]*model.StaticNetworkInterfaceMetric)
+	readNetworkInterfaceIpAddress(runner, ifaceMap)
 
-	readNetworkInterfaceIpAddress(runner, result)
+	knownNames := make([]string, 0, len(ifaceMap))
+	for name := range ifaceMap {
+		knownNames = append(knownNames, name)
+	}
+	roles := DetectNetworkRoles(reader, runner, nl, knownNames)
 
-	wanIpv4 := []string{model.StringDefault}
-	wanIpv6 := []string{model.StringDefault}
-	wanIp, exist := result["pppoe-wan"]
-	if exist {
-		wanIpv4 = wanIp.Ipv4
-		wanIpv6 = wanIp.Ipv6
+	for name, roleInfo := range roles.Roles {
+		if IsVirtualInterface(name, "") && roleInfo.Role == model.InterfaceRoleVirtual {
+			// 保留已出现在 ip addr 中的虚拟接口并标为 virtual，但排除 lo
+			if strings.EqualFold(name, "lo") {
+				delete(ifaceMap, name)
+				continue
+			}
+		}
+		item, exists := ifaceMap[name]
+		if !exists {
+			continue
+		}
+		item.Role = roleInfo.Role
+		item.IsDefaultRoute = roleInfo.IsDefaultRoute
+		item.IsBridge = roleInfo.IsBridge
+	}
+	delete(ifaceMap, "lo")
+
+	interfaces := make([]model.StaticNetworkInterfaceMetric, 0, len(ifaceMap))
+	for _, item := range ifaceMap {
+		interfaces = append(interfaces, *item)
+	}
+	sort.Slice(interfaces, func(i, j int) bool {
+		return interfaces[i].Name < interfaces[j].Name
+	})
+
+	gateway := readDefaultGateway(reader)
+	if gateway == model.StringDefault {
+		gateway = ""
+	}
+	dnsList := readDns(reader)
+	if dnsList == nil {
+		dnsList = []string{}
+	}
+	wanList := roles.WanInterfaces
+	if wanList == nil {
+		wanList = []string{}
+	}
+	lanList := roles.LanInterfaces
+	if lanList == nil {
+		lanList = []string{}
 	}
 
-	result.SetGlobal(
-		wanIpv4, wanIpv6,
-		readDns(reader), readDefaultGateway(reader),
-	)
-
-	return result
+	return model.StaticNetworkMetric{
+		Global: model.StaticGlobalNetworkMetric{
+			Gateway:       gateway,
+			Dns:           dnsList,
+			WanInterfaces: wanList,
+			LanInterfaces: lanList,
+		},
+		Interfaces: interfaces,
+	}, roles
 }
 
 func ReadStorageMetric(reader FsReaderInterface, lastSnap model.DiskSnap, updateInterval uint) model.StorageMetric {
-	metric := model.StorageMetric{}
-	// only show have storage usage device
-	readDiskUsage(reader, metric)
-	readDiskIoStats(reader, metric, lastSnap, updateInterval)
-	return metric
+	devicesMap := make(map[string]*model.StorageDeviceMetric)
+	readDiskUsage(reader, devicesMap)
+	total := readDiskIoStats(reader, devicesMap, lastSnap, updateInterval)
+
+	devices := make([]model.StorageDeviceMetric, 0, len(devicesMap))
+	for _, dev := range devicesMap {
+		devices = append(devices, *dev)
+	}
+	sort.Slice(devices, func(i, j int) bool {
+		return devices[i].Name < devices[j].Name
+	})
+
+	return model.StorageMetric{
+		Total:   total,
+		Devices: devices,
+	}
 }

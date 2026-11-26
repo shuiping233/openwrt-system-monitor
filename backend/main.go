@@ -36,7 +36,7 @@ func main() {
 		dynamicMetricInterval       = flag.Uint("dynamic-metric-interval", 1, "metric update interval")
 		networkConnectionInterval   = flag.Uint("network-connection-interval", 10, "network connection details update interval")
 		staticMetricInterval        = flag.Uint("static-metric-interval", 60, "metric update interval")
-		trafficCaptureInterfaceName = flag.String("traffic-capture-interface-name", "br-lan", "traffic capture interface name , only use on realtime traffic capture and should be input LAN interface")
+		trafficCaptureInterfaceName = flag.String("traffic-capture-interface-name", "auto", "traffic capture interface name (auto picks highest-priority LAN interface)")
 		trafficKeyExpiredTime       = flag.Duration("traffic-key-expired-time", model.MinServiceRunDuration, "metric update interval")
 		dnsServerIp                 = flag.String("dns-server-ip", "127.0.0.1", "dns server ip , ipv6 support , only support tcp or udp 53 port dns")
 		dnsQueryTimeout             = flag.Duration("dns-query-timeout", 1*time.Second, "dns query timeout")

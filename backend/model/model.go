@@ -33,6 +33,15 @@ const (
 	IpAddressTypeUnknown IpAddressType = "unknown"
 )
 
+type InterfaceRole string
+
+const (
+	InterfaceRoleWan     InterfaceRole = "wan"
+	InterfaceRoleLan     InterfaceRole = "lan"
+	InterfaceRoleVirtual InterfaceRole = "virtual"
+	InterfaceRoleOther   InterfaceRole = "other"
+)
+
 const (
 	ProtoICMP     uint8 = 1   // Internet Control Message (IPv4 Ping)
 	ProtoIGMP     uint8 = 2   // Internet Group Management (组播管理)
@@ -159,63 +168,67 @@ func (n *NetworkConnectionCounts) DivideAllCounts() {
 }
 
 type NetworkConnection struct {
-	IpFamily        string     `json:"ip_family"`
+	IpFamily        string     `json:"ip_family" enum:"ipv4,ipv6"`
 	SourceIp        string     `json:"source_ip"`
 	SourcePort      int        `json:"source_port"`
 	DestinationIp   string     `json:"destination_ip"`
 	DestinationPort int        `json:"destination_port"`
 	Protocol        string     `json:"protocol"`
-	State           string     `json:"state"`
+	State           string     `json:"state,omitempty"`
 	Traffic         MetricUnit `json:"traffic"`
 	Packets         int64      `json:"packets"`
 }
 
-type StorageMetric map[string]StorageIoMetric
-
-type StorageIoMetric struct {
+type StorageIoTotal struct {
 	Read  MetricUnit `json:"read"`
 	Write MetricUnit `json:"write"`
-	// if not read storage device usage , fill -1
-	Total MetricUnit `json:"total,omitempty"`
-	// if not read storage device usage , fill -1
-	Used MetricUnit `json:"used,omitempty"`
-	// if not read storage device usage , fill -1
-	UsedPercent MetricUnit `json:"used_percent,omitempty"`
 }
 
-func (s StorageMetric) SetTotal(read float64, readUnit string, write float64, writeUnit string) {
-	s["total"] = StorageIoMetric{
-		Read:  MetricUnit{read, readUnit},
-		Write: MetricUnit{write, writeUnit},
-	}
+type StorageDeviceMetric struct {
+	Name        string      `json:"name"`
+	Read        *MetricUnit `json:"read,omitempty"`
+	Write       *MetricUnit `json:"write,omitempty"`
+	Total       *MetricUnit `json:"total,omitempty"`
+	Used        *MetricUnit `json:"used,omitempty"`
+	UsedPercent *MetricUnit `json:"used_percent,omitempty"`
 }
 
-type CpuMetric map[string]CpuUsageMetric
+type StorageMetric struct {
+	Total   StorageIoTotal        `json:"total"`
+	Devices []StorageDeviceMetric `json:"devices"`
+}
 
 type CpuUsageMetric struct {
-	Usage       MetricUnit `json:"usage"`
-	Temperature MetricUnit `json:"temperature"`
+	Usage       MetricUnit  `json:"usage"`
+	Temperature *MetricUnit `json:"temperature,omitempty"`
 }
 
-func (c CpuMetric) SetTotal(usage float64, usageUnit string, temperature float64, temperatureUnit string) {
-	c["total"] = CpuUsageMetric{
-		Usage:       MetricUnit{usage, usageUnit},
-		Temperature: MetricUnit{temperature, temperatureUnit},
-	}
+type CpuCoreMetric struct {
+	Name        string      `json:"name"`
+	Usage       MetricUnit  `json:"usage"`
+	Temperature *MetricUnit `json:"temperature,omitempty"`
 }
 
-type NetworkMetric map[string]NetworkIoMetric
+type CpuMetric struct {
+	Total CpuUsageMetric  `json:"total"`
+	Cores []CpuCoreMetric `json:"cores"`
+}
 
 type NetworkIoMetric struct {
 	Incoming MetricUnit `json:"incoming"`
 	Outgoing MetricUnit `json:"outgoing"`
 }
 
-func (c NetworkMetric) SetTotal(incoming float64, incomingUnit string, outgoing float64, outgoingUnit string) {
-	c["total"] = NetworkIoMetric{
-		Incoming: MetricUnit{incoming, incomingUnit},
-		Outgoing: MetricUnit{outgoing, outgoingUnit},
-	}
+type NetworkInterfaceIoMetric struct {
+	Name     string        `json:"name"`
+	Role     InterfaceRole `json:"role" enum:"wan,lan,virtual,other"`
+	Incoming MetricUnit    `json:"incoming"`
+	Outgoing MetricUnit    `json:"outgoing"`
+}
+
+type NetworkMetric struct {
+	Total      NetworkIoMetric            `json:"total"`
+	Interfaces []NetworkInterfaceIoMetric `json:"interfaces"`
 }
 
 type MemoryMetric struct {
@@ -233,22 +246,25 @@ type StaticMetric struct {
 	System  StaticSystemMetric  `json:"system"`
 }
 
-type StaticNetworkMetric map[string]StaticNetworkInterfaceMetric
-
-type StaticNetworkInterfaceMetric struct {
-	Ipv4    []string `json:"ipv4"`
-	Ipv6    []string `json:"ipv6"`
-	Dns     []string `json:"dns,omitempty"`
-	Gateway string   `json:"gateway,omitempty"`
+type StaticGlobalNetworkMetric struct {
+	Gateway       string   `json:"gateway,omitempty"`
+	Dns           []string `json:"dns"`
+	WanInterfaces []string `json:"wan_interfaces"`
+	LanInterfaces []string `json:"lan_interfaces"`
 }
 
-func (s StaticNetworkMetric) SetGlobal(Ipv4 []string, Ipv6 []string, dns []string, gateway string) {
-	s["global"] = StaticNetworkInterfaceMetric{
-		Ipv4:    Ipv4,
-		Ipv6:    Ipv6,
-		Dns:     dns,
-		Gateway: gateway,
-	}
+type StaticNetworkInterfaceMetric struct {
+	Name           string        `json:"name"`
+	Role           InterfaceRole `json:"role" enum:"wan,lan,virtual,other"`
+	IsDefaultRoute bool          `json:"is_default_route"`
+	IsBridge       bool          `json:"is_bridge"`
+	Ipv4           []string      `json:"ipv4"`
+	Ipv6           []string      `json:"ipv6"`
+}
+
+type StaticNetworkMetric struct {
+	Global     StaticGlobalNetworkMetric      `json:"global"`
+	Interfaces []StaticNetworkInterfaceMetric `json:"interfaces"`
 }
 
 type StaticSystemMetric struct {
@@ -268,8 +284,8 @@ type AggregationTrafficMetric struct {
 
 type AggregationTrafficDetails struct {
 	Ip              string        `json:"ip"`
-	IpType          IpAddressType `json:"ip_type"`
-	IpFamily        IpFamilyType  `json:"ip_family"`
+	IpType          IpAddressType `json:"ip_type" enum:"lan,wan,unknown"`
+	IpFamily        IpFamilyType  `json:"ip_family" enum:"ipv4,ipv6"`
 	Incoming        MetricUnit    `json:"incoming"`
 	Outgoing        MetricUnit    `json:"outgoing"`
 	TotalThroughput MetricUnit    `json:"total_throughput"`
