@@ -33,9 +33,6 @@ importers:
       vue:
         specifier: ^3.5.32
         version: 3.5.32(typescript@5.9.3)
-      vue-echarts:
-        specifier: ^8.0.1
-        version: 8.3.1(echarts@6.1.0)(vue@3.5.32(typescript@5.9.3))
     devDependencies:
       '@shadcn/lint':
         specifier: ^0.2.0
@@ -3571,12 +3568,6 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  vue-echarts@8.3.1:
-    resolution: {integrity: sha512-wN9ycF1+P8j3aajxawRT6R/8asZNBejl1kK2M2/Lk6wCdK2XG+YK39sDfZLF8S5UaBbNZqzN1joObtRhmhORJg==}
-    peerDependencies:
-      echarts: ^6.0.0
-      vue: ^3.3.0
-
   vue-eslint-parser@10.4.1:
     resolution: {integrity: sha512-Gk6gRDj0n/fkRa3C3l0bBheoBckUq/Rs0F/TvMWIS6nzzx67amAViMe9CkNgsP2tXyQONvGiHQESHwFtZ3aYDA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
@@ -6192,7 +6183,7 @@ snapshots:
     dependencies:
       universalify: 2.0.1
     optionalDependencies:
-      graceful-fs: 4.2.11
+      graceful-fs: 4.2.12
 
   jsonpointer@5.0.1: {}
 
@@ -7119,11 +7110,6 @@ snapshots:
       - utf-8-validate
       - vite
       - yaml
-
-  vue-echarts@8.3.1(echarts@6.1.0)(vue@3.5.32(typescript@5.9.3)):
-    dependencies:
-      echarts: 6.1.0
-      vue: 3.5.32(typescript@5.9.3)
 
   vue-eslint-parser@10.4.1(eslint@10.11.0(jiti@2.6.1)):
     dependencies:
