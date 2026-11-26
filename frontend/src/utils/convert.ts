@@ -81,6 +81,3 @@ export function convertDataBytes(value: number, unit: string, target: string): [
   if (targetIdx === -1 || idx === -1 || fromUnit === toUnit) return [value, unit];
   return [value * Math.pow(1024, idx - targetIdx), DATA_UNITS[targetIdx]];
 }
-
-/** @deprecated Use convertDataBytes */
-export const covertDataBytes = convertDataBytes;

@@ -1,34 +1,25 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, watch, nextTick, computed } from "vue";
-import VChart from "vue-echarts";
-import { use } from "echarts/core";
-import { CanvasRenderer } from "echarts/renderers";
+import type { EChartsOption } from "echarts";
 import { LineChart } from "echarts/charts";
 import {
-  TitleComponent,
-  TooltipComponent,
   GridComponent,
-  ToolboxComponent,
   LegendComponent,
+  TitleComponent,
+  ToolboxComponent,
+  TooltipComponent,
 } from "echarts/components";
-import type { EChartsOption } from "echarts";
-import type { LineSeriesOption } from "echarts/charts";
-import { useDatabase } from "../useDatabase";
-import type {
-  ConnectionApiResponse,
-  DynamicApiResponse,
-  HistoryRecord,
-  StaticApiResponse,
-  StorageData,
-} from "../model";
-import { TimeRanges } from "../model";
-import { normalizeToBytes, formatIOBytes, formatMetric, covertDataBytes } from "../utils/convert";
-import { useSettings } from "../useSettings";
-import { chartColors, chartInk, chartSeries } from "../config/chart-theme";
-import SectionHeader from "./ui/SectionHeader.vue";
+import { use } from "echarts/core";
+import { CanvasRenderer } from "echarts/renderers";
+import { computed, reactive } from "vue";
+import { CHART_TIME_RANGES } from "../api/types";
+import { useMetricsRingBuffer } from "../composables/useMetricsRingBuffer";
+import { useSettings } from "../composables/useSettings";
+import { chartColors, chartSeries } from "../config/chart-theme";
+import { buildMultiSeriesOption, buildSingleSeriesOption } from "./charts/chartOptions";
+import AppInput from "./ui/AppInput.vue";
 import ChartCard from "./ui/ChartCard.vue";
+import SectionHeader from "./ui/SectionHeader.vue";
 
-// 注册 ECharts 组件
 use([
   CanvasRenderer,
   LineChart,
@@ -39,1071 +30,426 @@ use([
   LegendComponent,
 ]);
 
-// Props
-const props = defineProps<{
-  data: {
-    dynamic: DynamicApiResponse;
-    static: StaticApiResponse;
-    connection: ConnectionApiResponse;
-  };
-}>();
-
-const { getHistory, getAccordionState, setAccordionState } = useDatabase();
-const { settings, setConfig } = useSettings();
-
-interface TooltipParam {
-  seriesName: string;
-  color?: string;
-  value: [number, number];
+interface ChartEntry {
+  key: string;
+  range: number;
+  option: EChartsOption;
 }
 
-// ================= 常量与辅助函数 =================
-// 颜色配置
+const { store, ringVersion } = useMetricsRingBuffer();
+const { settings, setConfig, getAccordion, setAccordion } = useSettings();
+
 const colors = chartSeries();
 const c = chartColors();
-const ink = chartInk();
 
-// ================= 状态定义 =================
-const globalTimeRange = computed(() => settings.chart_time_range);
+const chartRanges = reactive<Record<string, number>>({});
 
-const chartStates = reactive<Record<string, { range: number; targetUnit?: string }>>({});
+const rangeFor = (key: string): number => chartRanges[key] ?? settings.chart_time_range;
 
-// 折叠面板状态
-const uiState = reactive({
-  accordions: {
-    basic: true,
-    cpu: true,
-    memory: true,
-    network: true,
-    storage: true,
-  },
-});
-
-// 加载折叠状态
-onMounted(async () => {
-  for (const key of Object.keys(uiState.accordions)) {
-    const state = await getAccordionState(`charts_${key}`);
-    if (state !== undefined) {
-      uiState.accordions[key] = state;
-    }
-  }
-});
-
-// 切换折叠状态
-const toggleAccordion = async (key: string) => {
-  uiState.accordions[key] = !uiState.accordions[key];
-  await setAccordionState(`charts_${key}`, uiState.accordions[key]);
+const setChartRange = (key: string, value: number) => {
+  chartRanges[key] = value;
 };
 
-// ================= ECharts Option 生成 =================
-
-// 百分比/温度图表 (Y轴固定单位)
-function getFixedAxisOption(
-  title: string,
-  color: string,
-  unit: string,
-  min?: number,
-  max?: number,
-): EChartsOption {
-  return {
-    backgroundColor: "transparent",
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: ink.tooltip,
-      textStyle: { color: "#fff" },
-      formatter: (raw) => {
-        const params = raw as unknown as TooltipParam[];
-        const param = params[0];
-        return `${param.seriesName}<br/>${new Date(param.value[0]).toLocaleString()}<br/>${formatMetric(param.value[1], unit)}`;
-      },
-    },
-    grid: { left: 40, right: 20, bottom: 30, top: 60, containLabel: false },
-    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
-    toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
-    yAxis: {
-      type: "value",
-      min: min,
-      max: max,
-      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
-      axisLabel: { formatter: `{value} ${unit}` },
-    },
-    series: [
-      {
-        type: "line",
-        name: title,
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: color },
-        areaStyle: { opacity: 0.1, color: color },
-        smooth: false,
-      },
-    ],
-  };
-}
-
-// IO 类图表 (Y轴自动归一化显示，这里接收的是 Bytes/s)
-function getIOOption(title: string, color: string): EChartsOption {
-  return {
-    backgroundColor: "transparent",
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: ink.tooltip,
-      textStyle: { color: "#fff" },
-      formatter: (raw) => {
-        const params = raw as unknown as TooltipParam[];
-        const param = params[0];
-        const displayValue = formatIOBytes(param.value[1]);
-        return `${param.seriesName}<br/>${new Date(param.value[0]).toLocaleString()}<br/>${displayValue}`;
-      },
-    },
-    grid: { left: 40, right: 20, bottom: 30, top: 60, containLabel: false },
-    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
-    toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
-    yAxis: {
-      type: "value",
-      scale: true,
-      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
-      axisLabel: { formatter: (value: number) => formatIOBytes(value) },
-    },
-    series: [
-      {
-        type: "line",
-        name: title,
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: color },
-        areaStyle: { opacity: 0.1, color: color },
-        smooth: false,
-      },
-    ],
-  };
-}
-
-// 多系列图表（用于多条折线）
-function getMultiSeriesOption(
-  title: string,
-  series: LineSeriesOption[],
-  legend: boolean = true,
-  isIO: boolean = false,
-): EChartsOption {
-  return {
-    backgroundColor: "transparent",
-    tooltip: {
-      trigger: "axis",
-      backgroundColor: ink.tooltip,
-      textStyle: { color: "#fff" },
-      formatter: (raw) => {
-        const params = raw as unknown as TooltipParam[];
-        let result = `<div style="font-weight:bold;margin-bottom:5px;">${new Date(params[0].value[0]).toLocaleString()}</div>`;
-        params.forEach((param) => {
-          let valueStr = param.value[1].toString();
-          if (isIO) {
-            valueStr = formatIOBytes(param.value[1]);
-          }
-          result += `<div style="display:flex;align-items:center;margin:3px 0;">
-            <span style="display:inline-block;width:10px;height:10px;background:${param.color};margin-right:8px;border-radius:2px;"></span>
-            <span style="color:#94a3b8;margin-right:8px;">${param.seriesName}:</span>
-            <span style="color:#fff;font-weight:bold;">${valueStr}</span>
-          </div>`;
-        });
-        return result;
-      },
-    },
-    grid: { left: 40, right: 20, bottom: 30, top: legend ? 80 : 60, containLabel: false },
-    title: { text: title, textStyle: { color: ink.title, fontSize: 14 }, left: "center" },
-    toolbox: { show: true, feature: { saveAsImage: { show: true, title: "保存图片" } } },
-    legend: legend
-      ? {
-          show: true,
-          top: 30,
-          textStyle: { color: ink.title },
-        }
-      : undefined,
-    xAxis: { type: "time", splitLine: { show: false }, axisLabel: { color: ink.axis } },
-    yAxis: {
-      type: "value",
-      scale: true,
-      splitLine: { lineStyle: { color: ink.grid, type: "dashed" } },
-      axisLabel: { formatter: (value: number) => (isIO ? formatIOBytes(value) : `${value}`) },
-    },
-    series: series,
-  };
-}
-
-// 图表选项组织
-const chartOptions = reactive<Record<string, EChartsOption>>({
-  // 基本指标
-  cpu_total: getFixedAxisOption("CPU 总占用", c.cpu, "%", 0, 100),
-  cpu_temp: getFixedAxisOption("CPU 温度", c.temp, "°C", 0, 120),
-  memory_used_percent: getFixedAxisOption("内存占用比例", c.memory, "%", 0, 100),
-  connections: getMultiSeriesOption(
-    "网络连接数",
-    [
-      {
-        type: "line",
-        name: "TCP",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.netDown },
-        smooth: false,
-      },
-      {
-        type: "line",
-        name: "UDP",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.temp },
-        smooth: false,
-      },
-      {
-        type: "line",
-        name: "Other",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.idle },
-        smooth: false,
-      },
-      {
-        type: "line",
-        name: "Total",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.cpu },
-        smooth: false,
-      },
-    ],
-    true,
-    false,
-  ),
-
-  // 网络分类 - 总网卡 IO
-  network_total: getMultiSeriesOption(
-    "总网卡 IO",
-    [
-      {
-        type: "line",
-        name: "下行",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.netDown },
-        areaStyle: { opacity: 0.1, color: c.netDown },
-        smooth: false,
-      },
-      {
-        type: "line",
-        name: "上行",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.netUp },
-        areaStyle: { opacity: 0.1, color: c.netUp },
-        smooth: false,
-      },
-    ],
-    true,
-    true,
-  ),
-
-  // 网络分类 - pppoe-wan IO
-  network_pppoe_wan: getMultiSeriesOption(
-    "pppoe-wan IO",
-    [
-      {
-        type: "line",
-        name: "下行",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.netDown },
-        areaStyle: { opacity: 0.1, color: c.netDown },
-        smooth: false,
-      },
-      {
-        type: "line",
-        name: "上行",
-        showSymbol: false,
-        data: [],
-        lineStyle: { width: 2, color: c.netUp },
-        areaStyle: { opacity: 0.1, color: c.netUp },
-        smooth: false,
-      },
-    ],
-    true,
-    true,
-  ),
-
-  // 存储分类 - 总 IO
-  storage_total_io: getIOOption("总磁盘 IO", c.storage),
-});
-
-interface ChartSeries {
-  data: [number, number][];
-}
-
-const seriesAt = (key: string, index = 0): ChartSeries | undefined =>
-  (chartOptions[key]?.series as unknown as ChartSeries[] | undefined)?.[index];
-
-const setSeriesData = (key: string, index: number, data: [number, number][]) => {
-  const series = seriesAt(key, index);
-  if (series) series.data = data;
-};
-
-const setAxisMax = (key: string, max: number) => {
-  const axis = chartOptions[key]?.yAxis as unknown as { max?: number } | undefined;
-  if (axis) axis.max = max;
-};
-
-const initMemoryUsedChart = (data: DynamicApiResponse) => {
-  if (!chartOptions.memory_used && data.memory?.total) {
-    chartOptions.memory_used = getFixedAxisOption(
-      "内存使用量",
-      c.memory,
-      data.memory.total.unit,
-      0,
-      data.memory.total.value,
-    );
+const handleGlobalRangeChange = (event: Event) => {
+  const newRange = Number((event.target as HTMLSelectElement).value);
+  setConfig("chart_time_range", newRange);
+  for (const key of Object.keys(chartRanges)) {
+    delete chartRanges[key];
   }
 };
 
-// 计算属性：过滤各分类的图表
-const getBasicCharts = computed(() => {
-  return Object.entries(chartOptions).filter(([key]) =>
-    [
-      "cpu_total",
-      "cpu_temp",
-      "memory_used_percent",
-      "connections",
-      "network_total",
-      "network_pppoe_wan",
-      "storage_total_io",
-    ].includes(key),
-  );
-});
+const isSectionOpen = (key: string) => getAccordion(`charts_${key}`, true);
+const toggleSection = (key: string, open: boolean) => setAccordion(`charts_${key}`, open);
 
-const getCpuCoreCharts = computed(() => {
-  return Object.entries(chartOptions).filter(([key]) => key.startsWith("cpu_core_"));
-});
-
-const getMemoryCharts = computed(() => {
-  return Object.entries(chartOptions).filter(([key]) =>
-    ["memory_used", "memory_used_percent"].includes(key),
-  );
-});
-
-const getNetworkCharts = computed(() => {
-  return Object.entries(chartOptions).filter(([key]) => key === "network_iface_all");
-});
-
-const getStorageCharts = computed(() => {
-  return Object.entries(chartOptions).filter(
-    ([key]) => key.startsWith("storage_io_") || key.startsWith("storage_space_"),
-  );
-});
-
-// ================= 数据加载与处理 =================
-
-function filterDataByTimeRange(data: [number, number][], range: number): [number, number][] {
+const basicCharts = computed<ChartEntry[]>(() => {
+  void ringVersion.value;
   const now = Date.now();
-  const cutoffTime = now - range;
-  return data.filter(([timestamp]) => timestamp >= cutoffTime);
-}
 
-const loadHistoryAndRender = async (key: string) => {
-  const range = chartStates[key]?.range || globalTimeRange.value;
-  const data = await getHistory(key as HistoryRecord["metric"], range);
+  const items: ChartEntry[] = [
+    {
+      key: "cpu_total",
+      range: rangeFor("cpu_total"),
+      option: buildSingleSeriesOption({
+        title: "CPU 总占用",
+        color: c.cpu,
+        unit: "%",
+        min: 0,
+        max: 100,
+        data: store.getRange("cpu_total", rangeFor("cpu_total"), now),
+      }),
+    },
+    {
+      key: "cpu_temp",
+      range: rangeFor("cpu_temp"),
+      option: buildSingleSeriesOption({
+        title: "CPU 温度",
+        color: c.temp,
+        unit: "°C",
+        min: 0,
+        max: 120,
+        data: store.getRange("cpu_temp", rangeFor("cpu_temp"), now),
+      }),
+    },
+    {
+      key: "memory_used_percent",
+      range: rangeFor("memory_used_percent"),
+      option: buildSingleSeriesOption({
+        title: "内存占用比例",
+        color: c.memory,
+        unit: "%",
+        min: 0,
+        max: 100,
+        data: store.getRange("memory_used_percent", rangeFor("memory_used_percent"), now),
+      }),
+    },
+    {
+      key: "connections",
+      range: rangeFor("connections"),
+      option: buildMultiSeriesOption({
+        title: "网络连接数",
+        seriesList: [
+          {
+            name: "TCP",
+            color: c.netDown,
+            data: store.getRange("conn_tcp", rangeFor("connections"), now),
+          },
+          {
+            name: "UDP",
+            color: c.temp,
+            data: store.getRange("conn_udp", rangeFor("connections"), now),
+          },
+          {
+            name: "Other",
+            color: c.idle,
+            data: store.getRange("conn_other", rangeFor("connections"), now),
+          },
+          {
+            name: "Total",
+            color: c.cpu,
+            data: store.getRange("conn_total", rangeFor("connections"), now),
+          },
+        ],
+      }),
+    },
+    {
+      key: "network_total",
+      range: rangeFor("network_total"),
+      option: buildMultiSeriesOption({
+        title: "总网卡 IO",
+        isIO: true,
+        seriesList: [
+          {
+            name: "下行",
+            color: c.netDown,
+            area: true,
+            data: store.getRange("net_total_down", rangeFor("network_total"), now),
+          },
+          {
+            name: "上行",
+            color: c.netUp,
+            area: true,
+            data: store.getRange("net_total_up", rangeFor("network_total"), now),
+          },
+        ],
+      }),
+    },
+    {
+      key: "storage_total_io",
+      range: rangeFor("storage_total_io"),
+      option: buildMultiSeriesOption({
+        title: "总磁盘 IO",
+        isIO: true,
+        seriesList: [
+          {
+            name: "读",
+            color: c.netDown,
+            area: true,
+            data: store.getRange("storage_total_read", rangeFor("storage_total_io"), now),
+          },
+          {
+            name: "写",
+            color: c.netUp,
+            area: true,
+            data: store.getRange("storage_total_write", rangeFor("storage_total_io"), now),
+          },
+        ],
+      }),
+    },
+  ];
 
-  let seriesData: [number, number][];
-  const isIO = ["network_in", "network_out", "storage_io", "storage_total_io"].includes(key);
-
-  if (isIO) {
-    seriesData = data.map((item) => {
-      const normalizedValue = normalizeToBytes(item.value, item.unit);
-      return [item.timestamp, normalizedValue] as [number, number];
+  for (const wanName of store.wanInterfaces) {
+    const key = `network_wan_${wanName}`;
+    const r = rangeFor(key);
+    items.push({
+      key,
+      range: r,
+      option: buildMultiSeriesOption({
+        title: `${wanName} IO`,
+        isIO: true,
+        seriesList: [
+          {
+            name: "下行",
+            color: c.netDown,
+            area: true,
+            data: store.getRange(`net_iface_${wanName}_down`, r, now),
+          },
+          {
+            name: "上行",
+            color: c.netUp,
+            area: true,
+            data: store.getRange(`net_iface_${wanName}_up`, r, now),
+          },
+        ],
+      }),
     });
-  } else {
-    seriesData = data.map((item) => [item.timestamp, item.value] as [number, number]);
   }
 
-  setSeriesData(key, 0, seriesData);
-};
+  return items;
+});
 
-const loadHistoryAndRenderMultiSeries = async (
-  chartKey: string,
-  metric: string,
-  seriesIndex: number,
-  label: string,
-) => {
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-  const data = await getHistory(metric as HistoryRecord["metric"], range);
+const cpuCoreCharts = computed<ChartEntry[]>(() => {
+  void ringVersion.value;
+  const now = Date.now();
+  return store.cpuCoreNames.map((name) => {
+    const key = `cpu_core_${name}`;
+    const r = rangeFor(key);
+    return {
+      key,
+      range: r,
+      option: buildSingleSeriesOption({
+        title: name,
+        color: c.cpu,
+        unit: "%",
+        min: 0,
+        max: 100,
+        data: store.getRange(key, r, now),
+      }),
+    };
+  });
+});
 
-  const seriesData = data
-    .filter((item) => item.label === label)
-    .map((item) => [item.timestamp, item.value] as [number, number]);
+const memoryCharts = computed<ChartEntry[]>(() => {
+  void ringVersion.value;
+  const now = Date.now();
+  const rUsed = rangeFor("memory_used");
+  const rPct = rangeFor("memory_used_percent");
+  return [
+    {
+      key: "memory_used",
+      range: rUsed,
+      option: buildSingleSeriesOption({
+        title: "内存使用量",
+        color: c.memory,
+        unit: store.memoryTotal.unit,
+        min: 0,
+        max: store.memoryTotal.value || undefined,
+        data: store.getRange("memory_used", rUsed, now),
+      }),
+    },
+    {
+      key: "memory_used_percent",
+      range: rPct,
+      option: buildSingleSeriesOption({
+        title: "内存占用比例",
+        color: c.memory,
+        unit: "%",
+        min: 0,
+        max: 100,
+        data: store.getRange("memory_used_percent", rPct, now),
+      }),
+    },
+  ];
+});
 
-  setSeriesData(chartKey, seriesIndex, seriesData);
-};
+const networkAllChart = computed<ChartEntry | null>(() => {
+  void ringVersion.value;
+  if (store.networkInterfaces.length === 0) return null;
+  const now = Date.now();
+  const key = "network_iface_all";
+  const r = rangeFor(key);
 
-// 加载网络连接数历史数据
-const loadConnectionsHistory = async () => {
-  const chartKey = "connections";
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  const data = await getHistory("connections", range);
-
-  const seriesTcp = data
-    .filter((item) => item.label === "TCP")
-    .map((item) => [item.timestamp, item.value] as [number, number]);
-
-  const seriesUdp = data
-    .filter((item) => item.label === "UDP")
-    .map((item) => [item.timestamp, item.value] as [number, number]);
-
-  const seriesOther = data
-    .filter((item) => item.label === "Other")
-    .map((item) => [item.timestamp, item.value] as [number, number]);
-
-  const seriesTotal = data
-    .filter((item) => item.label === "Total")
-    .map((item) => [item.timestamp, item.value] as [number, number]);
-
-  setSeriesData(chartKey, 0, seriesTcp);
-  setSeriesData(chartKey, 1, seriesUdp);
-  setSeriesData(chartKey, 2, seriesOther);
-  setSeriesData(chartKey, 3, seriesTotal);
-};
-
-// 加载总网卡IO历史数据
-const loadNetworkTotalHistory = async () => {
-  const chartKey = "network_total";
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  const dataIn = await getHistory("network_in", range);
-  const seriesDown = dataIn
-    .filter((item) => item.label === "total-down")
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  const dataOut = await getHistory("network_out", range);
-  const seriesUp = dataOut
-    .filter((item) => item.label === "total-up")
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  setSeriesData(chartKey, 0, seriesDown);
-  setSeriesData(chartKey, 1, seriesUp);
-};
-
-// 加载pppoe-wan IO历史数据
-const loadNetworkPppoeWanHistory = async () => {
-  const chartKey = "network_pppoe_wan";
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  const dataIn = await getHistory("network_in", range);
-  const seriesDown = dataIn
-    .filter((item) => item.label === "pppoe-wan-down")
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  const dataOut = await getHistory("network_out", range);
-  const seriesUp = dataOut
-    .filter((item) => item.label === "pppoe-wan-up")
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  setSeriesData(chartKey, 0, seriesDown);
-  setSeriesData(chartKey, 1, seriesUp);
-};
-
-// 加载各网卡IO历史数据
-const loadNetworkIfaceHistory = async () => {
-  const chartKey = "network_iface_all";
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  if (!props.data.dynamic?.network) return;
-
-  const interfaces = Object.keys(props.data.dynamic.network).filter((k) => k !== "total");
-  const series: LineSeriesOption[] = [];
-
-  const dataIn = await getHistory("network_in", range);
-  const dataOut = await getHistory("network_out", range);
-
-  interfaces.forEach((iface, idx) => {
+  const seriesList = store.networkInterfaces.flatMap((iface, idx) => {
     const colorIdx = idx * 2;
-    const seriesDown = dataIn
-      .filter((item) => item.label === `${iface}-down`)
-      .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-    const seriesUp = dataOut
-      .filter((item) => item.label === `${iface}-up`)
-      .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-    series.push({
-      type: "line",
-      name: `${iface}-下行`,
-      showSymbol: false,
-      data: seriesDown,
-      lineStyle: { width: 2, color: colors[colorIdx % colors.length] },
-      smooth: false,
-    });
-
-    series.push({
-      type: "line",
-      name: `${iface}-上行`,
-      showSymbol: false,
-      data: seriesUp,
-      lineStyle: { width: 2, color: colors[(colorIdx + 1) % colors.length] },
-      smooth: false,
-    });
+    return [
+      {
+        name: `${iface}-下行`,
+        color: colors[colorIdx % colors.length],
+        data: store.getRange(`net_iface_${iface}_down`, r, now),
+      },
+      {
+        name: `${iface}-上行`,
+        color: colors[(colorIdx + 1) % colors.length],
+        data: store.getRange(`net_iface_${iface}_up`, r, now),
+      },
+    ];
   });
 
-  if (series.length > 0) {
-    chartOptions[chartKey] = getMultiSeriesOption("各网卡 IO", series, true, true);
-    if (!chartStates[chartKey]) {
-      chartStates[chartKey] = { range: globalTimeRange.value };
-    }
-  }
-};
+  return {
+    key,
+    range: r,
+    option: buildMultiSeriesOption({
+      title: "各网卡 IO",
+      isIO: true,
+      seriesList,
+    }),
+  };
+});
 
-// 加载存储IO历史数据
-const loadStorageIoHistory = async (dev: string) => {
-  const chartKey = `storage_io_${dev}`;
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  const data = await getHistory("storage_total_io", range);
-
-  const seriesRead = data
-    .filter((item) => item.label === `${dev}-read`)
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  const seriesWrite = data
-    .filter((item) => item.label === `${dev}-write`)
-    .map((item) => [item.timestamp, normalizeToBytes(item.value, item.unit)] as [number, number]);
-
-  setSeriesData(chartKey, 0, seriesRead);
-  setSeriesData(chartKey, 1, seriesWrite);
-};
-
-// 加载存储空间历史数据
-const loadStorageSpaceHistory = async (dev: string) => {
-  const chartKey = `storage_space_${dev}`;
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-
-  const data = await getHistory("storage_space", range);
-
-  const seriesData = data
-    .filter((item) => item.label === dev)
-    .map((item) => [item.timestamp, item.value] as [number, number]);
-
-  setSeriesData(chartKey, 0, seriesData);
-};
-
-// ================= 动态初始化图表 =================
-
-// 初始化 CPU 核心图表
-const initCpuCoreCharts = (data: DynamicApiResponse) => {
-  if (data.cpu) {
-    Object.keys(data.cpu).forEach((key) => {
-      if (key === "total") return;
-      const chartKey = `cpu_core_${key}`;
-      if (!chartOptions[chartKey]) {
-        chartOptions[chartKey] = getFixedAxisOption(`${key}`, c.cpu, "%", 0, 100);
-        if (!chartStates[chartKey]) {
-          chartStates[chartKey] = { range: globalTimeRange.value };
-        }
-      }
-    });
-  }
-};
-
-// 初始化网卡 IO 图表
-const initNetworkIfaceCharts = (data: DynamicApiResponse) => {
-  if (data.network) {
-    const chartKey = "network_iface_all";
-    if (!chartOptions[chartKey]) {
-      chartOptions[chartKey] = getMultiSeriesOption("各网卡 IO", [], true, true);
-      if (!chartStates[chartKey]) {
-        chartStates[chartKey] = { range: globalTimeRange.value };
-      }
-    }
-  }
-};
-
-// 初始化存储图表
-const initStorageCharts = (data: DynamicApiResponse) => {
-  if (data.storage) {
-    Object.keys(data.storage).forEach((key) => {
-      if (key === "total") return;
-
-      const chartKeyIO = `storage_io_${key}`;
-      if (!chartOptions[chartKeyIO]) {
-        const series: LineSeriesOption[] = [
+const storageCharts = computed<ChartEntry[]>(() => {
+  void ringVersion.value;
+  const now = Date.now();
+  const result: ChartEntry[] = [];
+  for (const dev of store.storageDevices) {
+    const ioKey = `storage_io_${dev.name}`;
+    const rIo = rangeFor(ioKey);
+    result.push({
+      key: ioKey,
+      range: rIo,
+      option: buildMultiSeriesOption({
+        title: `${dev.name} IO`,
+        isIO: true,
+        seriesList: [
           {
-            type: "line",
-            name: `${key}-读`,
-            showSymbol: false,
-            data: [],
-            lineStyle: { width: 2, color: c.netDown },
-            smooth: false,
+            name: `${dev.name}-读`,
+            color: c.netDown,
+            data: store.getRange(`storage_io_${dev.name}_read`, rIo, now),
           },
           {
-            type: "line",
-            name: `${key}-写`,
-            showSymbol: false,
-            data: [],
-            lineStyle: { width: 2, color: c.netUp },
-            smooth: false,
+            name: `${dev.name}-写`,
+            color: c.netUp,
+            data: store.getRange(`storage_io_${dev.name}_write`, rIo, now),
           },
-        ];
-        chartOptions[chartKeyIO] = getMultiSeriesOption(`${key} IO`, series, true, true);
-        if (!chartStates[chartKeyIO]) {
-          chartStates[chartKeyIO] = { range: globalTimeRange.value };
-        }
-      }
+        ],
+      }),
+    });
 
-      const chartKeySpace = `storage_space_${key}`;
-      if (!chartOptions[chartKeySpace]) {
-        const storageData = data.storage[key];
-        const maxValue = storageData.total.value;
-        chartOptions[chartKeySpace] = getFixedAxisOption(
-          `${key} 存储空间`,
-          c.space,
-          storageData.total.unit,
-          0,
-          maxValue,
-        );
-        if (!chartStates[chartKeySpace]) {
-          chartStates[chartKeySpace] = { range: globalTimeRange.value };
-        }
-      }
+    const spaceKey = `storage_space_${dev.name}`;
+    const rSpace = rangeFor(spaceKey);
+    result.push({
+      key: spaceKey,
+      range: rSpace,
+      option: buildSingleSeriesOption({
+        title: `${dev.name} 存储空间`,
+        color: c.space,
+        unit: dev.totalUnit,
+        min: 0,
+        max: dev.totalValue || undefined,
+        data: store.getRange(spaceKey, rSpace, now),
+      }),
     });
   }
-};
-
-// ================= 数据追加 =================
-
-const appendDataPoint = (key: string, timestamp: number, value: number, unit: string) => {
-  if (!chartOptions[key]) return;
-
-  const series = seriesAt(key, 0);
-  if (!series) return;
-
-  const seriesArr = series.data;
-  let finalValue = value;
-  const isIO = ["network_in", "network_out", "storage_io", "storage_total_io"].includes(key);
-  if (isIO) {
-    finalValue = normalizeToBytes(value, unit);
-    unit = "B/S";
-  }
-  seriesArr.push([timestamp, finalValue]);
-
-  if (seriesArr.length > 500) {
-    seriesArr.shift();
-  }
-
-  const range = chartStates[key]?.range || globalTimeRange.value;
-  const filteredData = filterDataByTimeRange(seriesArr, range);
-  setSeriesData(key, 0, filteredData);
-};
-
-const appendDataPointMultiSeries = (
-  chartKey: string,
-  seriesIndex: number,
-  timestamp: number,
-  value: number,
-) => {
-  if (!chartOptions[chartKey]) return;
-
-  const series = seriesAt(chartKey, seriesIndex);
-  if (!series) return;
-
-  const seriesArr = series.data;
-  seriesArr.push([timestamp, value]);
-
-  if (seriesArr.length > 500) {
-    seriesArr.shift();
-  }
-
-  const range = chartStates[chartKey]?.range || globalTimeRange.value;
-  const filteredData = filterDataByTimeRange(seriesArr, range);
-  setSeriesData(chartKey, seriesIndex, filteredData);
-};
-
-// ================= 监听数据流 =================
-
-watch(
-  () => props.data.dynamic,
-  (newData) => {
-    if (!newData || Object.keys(newData).length === 0) return;
-    const now = Date.now();
-
-    initCpuCoreCharts(newData);
-    initNetworkIfaceCharts(newData);
-    initStorageCharts(newData);
-    initMemoryUsedChart(newData);
-
-    // 基本指标 - CPU Total
-    const cpuUsage = newData.cpu?.total?.usage;
-    if (cpuUsage?.value !== undefined)
-      appendDataPoint("cpu_total", now, cpuUsage.value, cpuUsage.unit);
-
-    // 基本指标 - CPU Temp
-    if (newData.cpu) {
-      let totalTemp = 0,
-        count = 0;
-      Object.values(newData.cpu).forEach((c) => {
-        if (c.temperature.value > 0) {
-          totalTemp += c.temperature.value;
-          count++;
-        }
-      });
-      if (count > 0) {
-        const unit = Object.values(newData.cpu)[0].temperature.unit;
-        appendDataPoint("cpu_temp", now, totalTemp / count, unit);
-      }
-    }
-
-    // 基本指标 - Memory Percent
-    const memUsage = newData.memory?.used_percent;
-    if (memUsage?.value !== undefined)
-      appendDataPoint("memory_used_percent", now, memUsage.value, memUsage.unit);
-
-    // 基本指标 - Connections
-    if (props.data.connection?.counts) {
-      const counts = props.data.connection.counts;
-      const connOption = chartOptions.connections;
-      if (connOption) {
-        appendDataPointMultiSeries("connections", 0, now, counts.tcp);
-        appendDataPointMultiSeries("connections", 1, now, counts.udp);
-        appendDataPointMultiSeries("connections", 2, now, counts.other);
-        appendDataPointMultiSeries("connections", 3, now, counts.tcp + counts.udp + counts.other);
-      }
-    }
-
-    // CPU 核心
-    if (newData.cpu) {
-      Object.keys(newData.cpu).forEach((key) => {
-        if (key === "total") return;
-        const chartKey = `cpu_core_${key}`;
-        const core = newData.cpu[key];
-        if (core?.usage?.value !== undefined) {
-          appendDataPoint(chartKey, now, core.usage.value, core.usage.unit);
-        }
-      });
-    }
-
-    // 内存使用量
-    const memUsed = newData.memory?.used;
-    if (memUsed?.value !== undefined && chartOptions.memory_used) {
-      const memMax = newData.memory?.total?.value;
-      if (memMax && chartOptions.memory_used.yAxis) {
-        setAxisMax("memory_used", memMax);
-      }
-      const [value, unit] = covertDataBytes(
-        memUsed.value,
-        memUsed.unit,
-        newData.memory?.total?.unit,
-      );
-      appendDataPoint("memory_used", now, value, unit);
-    }
-
-    // 网络 - 总网卡 IO
-    if (newData.network?.total) {
-      const netIn = newData.network.total.incoming;
-      const netOut = newData.network.total.outgoing;
-      if (netIn?.value !== undefined) {
-        const value = normalizeToBytes(netIn.value, netIn.unit);
-        appendDataPointMultiSeries("network_total", 0, now, value);
-      }
-      if (netOut?.value !== undefined) {
-        const value = normalizeToBytes(netOut.value, netOut.unit);
-        appendDataPointMultiSeries("network_total", 1, now, value);
-      }
-    }
-
-    // 网络 - pppoe-wan IO
-    if (newData.network?.["pppoe-wan"]) {
-      const netIn = newData.network["pppoe-wan"].incoming;
-      const netOut = newData.network["pppoe-wan"].outgoing;
-      if (netIn?.value !== undefined) {
-        const value = normalizeToBytes(netIn.value, netIn.unit);
-        appendDataPointMultiSeries("network_pppoe_wan", 0, now, value);
-      }
-      if (netOut?.value !== undefined) {
-        const value = normalizeToBytes(netOut.value, netOut.unit);
-        appendDataPointMultiSeries("network_pppoe_wan", 1, now, value);
-      }
-    }
-
-    // 网络 - 各网卡 IO
-    if (newData.network) {
-      const interfaces = Object.keys(newData.network).filter((k) => k !== "total");
-      const chartKey = "network_iface_all";
-      if (chartOptions[chartKey]) {
-        const series = chartOptions[chartKey].series as unknown as ChartSeries[];
-        interfaces.forEach((iface, idx) => {
-          const net = newData.network[iface];
-          if (net?.incoming?.value !== undefined) {
-            const value = normalizeToBytes(net.incoming.value, net.incoming.unit);
-            if (series[idx * 2]) {
-              const seriesArr = series[idx * 2].data as [number, number][];
-              seriesArr.push([now, value]);
-              if (seriesArr.length > 500) seriesArr.shift();
-              const range = chartStates[chartKey]?.range || globalTimeRange.value;
-              series[idx * 2].data = filterDataByTimeRange(seriesArr, range);
-            }
-          }
-          if (net?.outgoing?.value !== undefined) {
-            const value = normalizeToBytes(net.outgoing.value, net.outgoing.unit);
-            if (series[idx * 2 + 1]) {
-              const seriesArr = series[idx * 2 + 1].data as [number, number][];
-              seriesArr.push([now, value]);
-              if (seriesArr.length > 500) seriesArr.shift();
-              const range = chartStates[chartKey]?.range || globalTimeRange.value;
-              series[idx * 2 + 1].data = filterDataByTimeRange(seriesArr, range);
-            }
-          }
-        });
-      }
-    }
-
-    // 存储 - 总 IO
-    if (newData.storage) {
-      let totalBytes = 0;
-      Object.values(newData.storage).forEach((d: StorageData) => {
-        const readBytes = normalizeToBytes(d.read.value, d.read.unit);
-        const writeBytes = normalizeToBytes(d.write.value, d.write.unit);
-        if (readBytes > 0) totalBytes += readBytes;
-        if (writeBytes > 0) totalBytes += writeBytes;
-      });
-      appendDataPoint("storage_total_io", now, totalBytes, "B/S");
-    }
-
-    // 存储 - 各磁盘 IO 和空间
-    if (newData.storage) {
-      Object.keys(newData.storage).forEach((key) => {
-        if (key === "total") return;
-        const d = newData.storage[key];
-
-        // IO
-        const chartKeyIO = `storage_io_${key}`;
-        const readBytes = normalizeToBytes(d.read.value, d.read.unit);
-        const writeBytes = normalizeToBytes(d.write.value, d.write.unit);
-        appendDataPointMultiSeries(chartKeyIO, 0, now, readBytes);
-        appendDataPointMultiSeries(chartKeyIO, 1, now, writeBytes);
-
-        // 空间
-        const chartKeySpace = `storage_space_${key}`;
-        appendDataPoint(chartKeySpace, now, d.used.value, d.used.unit);
-      });
-    }
-  },
-  { deep: true },
-);
-
-// ================= UI 交互 =================
-
-const updateChartRange = (key: string, value: number) => {
-  chartStates[key] = { range: value };
-  handleRangeChange(key);
-};
-
-const handleRangeChange = async (key: string) => {
-  if (key === "network_total") await loadNetworkTotalHistory();
-  else if (key === "network_pppoe_wan") await loadNetworkPppoeWanHistory();
-  else if (key === "connections") await loadConnectionsHistory();
-  else if (key === "network_iface_all") await loadNetworkIfaceHistory();
-  else if (key.startsWith("storage_io_")) {
-    const storageKey = key.replace("storage_io_", "");
-    await loadStorageIoHistory(storageKey);
-  } else if (key.startsWith("storage_space_")) {
-    const storageKey = key.replace("storage_space_", "");
-    await loadStorageSpaceHistory(storageKey);
-  } else {
-    await loadHistoryAndRender(key);
-  }
-};
-
-const handleGlobalRangeChange = async (event: Event) => {
-  const target = event.target as HTMLSelectElement;
-  const newRange = Number(target.value);
-  await setConfig("chart_time_range", newRange);
-
-  Object.keys(chartStates).forEach((key) => {
-    chartStates[key].range = newRange;
-  });
-
-  await loadConnectionsHistory();
-  await loadNetworkTotalHistory();
-  await loadNetworkPppoeWanHistory();
-  await loadNetworkIfaceHistory();
-
-  Object.keys(chartOptions).forEach((key) => {
-    if (key.startsWith("storage_io_")) {
-      const storageKey = key.replace("storage_io_", "");
-      loadStorageIoHistory(storageKey);
-    } else if (key.startsWith("storage_space_")) {
-      const storageKey = key.replace("storage_space_", "");
-      loadStorageSpaceHistory(storageKey);
-    } else if (
-      !["connections", "network_total", "network_pppoe_wan", "network_iface_all"].includes(key)
-    ) {
-      loadHistoryAndRender(key);
-    }
-  });
-};
-
-onMounted(async () => {
-  await nextTick();
-
-  // 加载基本指标
-  await loadHistoryAndRender("cpu_total");
-  await loadHistoryAndRender("cpu_temp");
-  await loadHistoryAndRender("memory_used_percent");
-  await loadConnectionsHistory();
-
-  // 加载网络数据
-  await loadNetworkTotalHistory();
-  await loadNetworkPppoeWanHistory();
-  await loadNetworkIfaceHistory();
-
-  // 加载存储数据
-  await loadHistoryAndRender("storage_total_io");
-
-  // 加载CPU核心数据
-  Object.keys(chartOptions)
-    .filter((k) => k.startsWith("cpu_core_"))
-    .forEach((k) => loadHistoryAndRender(k));
-
-  // 加载内存使用量
-  if (chartOptions.memory_used) {
-    await loadHistoryAndRender("memory_used");
-  }
-
-  // 加载存储IO和空间
-  Object.keys(chartOptions)
-    .filter((k) => k.startsWith("storage_io_"))
-    .forEach((k) => {
-      const storageKey = k.replace("storage_io_", "");
-      loadStorageIoHistory(storageKey);
-    });
-  Object.keys(chartOptions)
-    .filter((k) => k.startsWith("storage_space_"))
-    .forEach((k) => {
-      const storageKey = k.replace("storage_space_", "");
-      loadStorageSpaceHistory(storageKey);
-    });
+  return result;
 });
 </script>
 
 <template>
   <div class="w-full h-full flex flex-col gap-6">
-    <div class="py-2.5 border-b border-border mb-5 flex justify-between items-center">
-      <div class="flex items-center gap-4">
-        <h3 class="text-lg font-semibold text-card-foreground">监控图表</h3>
+    <div class="py-2.5 border-b border-border flex flex-wrap justify-between items-center gap-3">
+      <div class="flex items-center gap-3">
+        <h3 class="text-lg font-semibold text-card-foreground">实时监控图表</h3>
+        <span class="text-xs text-subtle-foreground">仅内存缓存最近 5 分钟会话数据</span>
       </div>
 
       <div class="flex items-center gap-2">
-        <div class="text-muted-foreground text-sm text-right">全局图表时间范围 :</div>
-        <div class="relative">
-          <select
-            :value="settings.chart_time_range"
-            @change="handleGlobalRangeChange"
-            class="bg-background border border-input text-white text-xs px-2 py-1 rounded outline-none focus:border-primary-soft"
-          >
-            <option v-for="r in TimeRanges" :key="r.value" :value="r.value">{{ r.label }}</option>
-          </select>
-        </div>
+        <span class="text-muted-foreground text-sm">全局时间范围:</span>
+        <AppInput
+          as="select"
+          :value="settings.chart_time_range"
+          class="cursor-pointer"
+          @change="handleGlobalRangeChange"
+        >
+          <option v-for="r in CHART_TIME_RANGES" :key="r.value" :value="r.value">
+            {{ r.label }}
+          </option>
+        </AppInput>
       </div>
     </div>
 
-    <!-- 基本指标分类 -->
     <div>
       <SectionHeader
-        :model-value="uiState.accordions.basic"
-        @update:model-value="toggleAccordion('basic')"
+        :model-value="isSectionOpen('basic')"
+        @update:model-value="toggleSection('basic', $event)"
       >
         基本指标
       </SectionHeader>
-      <div v-show="uiState.accordions.basic" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-show="isSectionOpen('basic')" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard
-          v-for="[key, opt] in getBasicCharts"
-          :key="key"
-          :option="opt"
-          :range="chartStates[key]?.range || globalTimeRange"
-          @update:range="updateChartRange(key, $event)"
+          v-for="item in basicCharts"
+          :key="item.key"
+          :option="item.option"
+          :range="item.range"
+          @update:range="setChartRange(item.key, $event)"
         />
       </div>
     </div>
 
-    <!-- CPU 分类 -->
-    <div>
+    <div v-if="cpuCoreCharts.length > 0">
       <SectionHeader
-        :model-value="uiState.accordions.cpu"
-        @update:model-value="toggleAccordion('cpu')"
+        :model-value="isSectionOpen('cpu')"
+        @update:model-value="toggleSection('cpu', $event)"
       >
         CPU
       </SectionHeader>
-      <div v-show="uiState.accordions.cpu" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-show="isSectionOpen('cpu')" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard
-          v-for="[key, opt] in getCpuCoreCharts"
-          :key="key"
-          :option="opt"
-          :range="chartStates[key]?.range || globalTimeRange"
-          @update:range="updateChartRange(key, $event)"
+          v-for="item in cpuCoreCharts"
+          :key="item.key"
+          :option="item.option"
+          :range="item.range"
+          @update:range="setChartRange(item.key, $event)"
         />
       </div>
     </div>
 
-    <!-- 内存分类 -->
     <div>
       <SectionHeader
-        :model-value="uiState.accordions.memory"
-        @update:model-value="toggleAccordion('memory')"
+        :model-value="isSectionOpen('memory')"
+        @update:model-value="toggleSection('memory', $event)"
       >
         内存
       </SectionHeader>
-      <div v-show="uiState.accordions.memory" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-show="isSectionOpen('memory')" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard
-          v-for="[key, opt] in getMemoryCharts"
-          :key="key"
-          :option="opt"
-          :range="chartStates[key]?.range || globalTimeRange"
-          @update:range="updateChartRange(key, $event)"
+          v-for="item in memoryCharts"
+          :key="item.key"
+          :option="item.option"
+          :range="item.range"
+          @update:range="setChartRange(item.key, $event)"
         />
       </div>
     </div>
 
-    <!-- 网络分类 -->
-    <div>
+    <div v-if="networkAllChart">
       <SectionHeader
-        :model-value="uiState.accordions.network"
-        @update:model-value="toggleAccordion('network')"
+        :model-value="isSectionOpen('network')"
+        @update:model-value="toggleSection('network', $event)"
       >
         网络
       </SectionHeader>
-      <div v-show="uiState.accordions.network" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-show="isSectionOpen('network')" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard
-          v-for="[key, opt] in getNetworkCharts"
-          :key="key"
-          :option="opt"
-          :range="chartStates[key]?.range || globalTimeRange"
+          :option="networkAllChart.option"
+          :range="networkAllChart.range"
           wide
-          @update:range="updateChartRange(key, $event)"
+          @update:range="setChartRange(networkAllChart.key, $event)"
         />
       </div>
     </div>
 
-    <!-- 存储分类 -->
-    <div>
+    <div v-if="storageCharts.length > 0">
       <SectionHeader
-        :model-value="uiState.accordions.storage"
-        @update:model-value="toggleAccordion('storage')"
+        :model-value="isSectionOpen('storage')"
+        @update:model-value="toggleSection('storage', $event)"
       >
         存储
       </SectionHeader>
-      <div v-show="uiState.accordions.storage" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div v-show="isSectionOpen('storage')" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <ChartCard
-          v-for="[key, opt] in getStorageCharts"
-          :key="key"
-          :option="opt"
-          :range="chartStates[key]?.range || globalTimeRange"
-          @update:range="updateChartRange(key, $event)"
+          v-for="item in storageCharts"
+          :key="item.key"
+          :option="item.option"
+          :range="item.range"
+          @update:range="setChartRange(item.key, $event)"
         />
       </div>
     </div>

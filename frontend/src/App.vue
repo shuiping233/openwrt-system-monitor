@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
 import dayjs from "dayjs";
+import { onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
 import {
   fetchAggregationTraffic,
   fetchDynamicMetric,
@@ -13,26 +13,24 @@ import type {
   NetworkConnectionMetric,
   StaticMetric,
 } from "./api/types";
-import { useBackgroundStop } from "./composables/useBackgroundStop";
-import { useSettings, type TabType } from "./composables/useSettings";
-import { useToast } from "./composables/useToast";
-import { APP_CONFIG } from "./config/app";
-import { statusToneClass } from "./lib/ui";
-import type {
-  AggregationTrafficResponse,
-  ConnectionApiResponse,
-  DynamicApiResponse,
-  StaticApiResponse,
-} from "./model";
 import MonitoringCharts from "./components/MonitoringCharts.vue";
 import NetworkConnectionTable from "./components/NetworkConnectionTable.vue";
 import SettingsModal from "./components/SettingsModal.vue";
 import SystemOverview from "./components/SystemOverview.vue";
 import Toaster from "./components/Toaster.vue";
 import AppInput from "./components/ui/AppInput.vue";
+import { useBackgroundStop } from "./composables/useBackgroundStop";
+import { useMetricsRingBuffer } from "./composables/useMetricsRingBuffer";
+import { useSettings, type TabType } from "./composables/useSettings";
+import { useToast } from "./composables/useToast";
+import { APP_CONFIG } from "./config/app";
+import { statusToneClass } from "./lib/ui";
+
+const STATIC_REFRESH_MS = 60_000;
 
 const { settings, setConfig } = useSettings();
 const { registerCallbacks, isStopped } = useBackgroundStop();
+const { pushSample } = useMetricsRingBuffer();
 const { success, error } = useToast();
 
 const dynamicMetric = shallowRef<DynamicMetric | null>(null);
@@ -40,60 +38,7 @@ const staticMetric = shallowRef<StaticMetric | null>(null);
 const connectionMetric = shallowRef<NetworkConnectionMetric | null>(null);
 const aggregationMetric = shallowRef<AggregationTrafficMetric | null>(null);
 
-// 临时兼容层：在 Commit 5/6 重写图表和表格前保持旧子组件可编译
-const legacyData = computed(() => {
-  const dyn = dynamicMetric.value;
-  const legacyCpu: DynamicApiResponse["cpu"] = {};
-  if (dyn?.cpu) {
-    legacyCpu.total = {
-      usage: dyn.cpu.total.usage,
-      temperature: dyn.cpu.total.temperature ?? { value: -1, unit: "°C" },
-    };
-    for (const c of dyn.cpu.cores) {
-      legacyCpu[c.name] = {
-        usage: c.usage,
-        temperature: c.temperature ?? { value: -1, unit: "°C" },
-      };
-    }
-  }
-  const legacyNet: DynamicApiResponse["network"] = dyn?.network
-    ? { total: dyn.network.total }
-    : undefined;
-  if (dyn?.network && legacyNet) {
-    for (const iface of dyn.network.interfaces) {
-      legacyNet[iface.name] = { incoming: iface.incoming, outgoing: iface.outgoing };
-    }
-  }
-  const legacyStorage: DynamicApiResponse["storage"] = {};
-  if (dyn?.storage) {
-    for (const dev of dyn.storage.devices) {
-      legacyStorage[dev.name] = {
-        read: dev.read ?? { value: -1, unit: "B/S" },
-        write: dev.write ?? { value: -1, unit: "B/S" },
-        total: dev.total ?? { value: -1, unit: "B" },
-        used: dev.used ?? { value: -1, unit: "B" },
-        used_percent: dev.used_percent ?? { value: -1, unit: "%" },
-      };
-    }
-  }
-  return {
-    dynamic: (dyn
-      ? {
-          cpu: legacyCpu,
-          network: legacyNet,
-          storage: legacyStorage,
-          memory: dyn.memory,
-          system: dyn.system,
-        }
-      : {}) as DynamicApiResponse,
-    static: {} as StaticApiResponse,
-    connection: (connectionMetric.value ?? {}) as ConnectionApiResponse,
-    aggregation: (aggregationMetric.value ?? {}) as AggregationTrafficResponse,
-  };
-});
-
 const showSettings = ref(false);
-
 const uiState = reactive({
   lastUpdated: "--",
   isLoading: false,
@@ -101,11 +46,16 @@ const uiState = reactive({
   status: "初始化",
 });
 
+const tabs: ReadonlyArray<{ id: TabType; label: string }> = [
+  { id: "system", label: "系统概览" },
+  { id: "network", label: "网络连接" },
+  { id: "monitoringCharts", label: "监控图表" },
+];
+
 let timerId: number | null = null;
+let lastStaticFetchAt = 0;
 let currentAbort: AbortController | null = null;
 let stopUnregister: (() => void) | null = null;
-
-const formatTime = (): string => dayjs().format("YYYY-MM-DD HH:mm:ss");
 
 const fetchData = async () => {
   currentAbort?.abort();
@@ -114,20 +64,27 @@ const fetchData = async () => {
 
   uiState.isLoading = true;
   uiState.status = "刷新中";
-  const reqTime = formatTime();
+  const now = Date.now();
+  const reqTime = dayjs(now).format("YYYY-MM-DD HH:mm:ss");
 
   const onCharts = settings.active_tab === "monitoringCharts";
   const needDynamic = onCharts || settings.active_tab === "system";
-  const needStatic = settings.active_tab === "system" && staticMetric.value === null;
   const needConnection = onCharts || settings.active_tab === "network";
   const needAggregation = settings.active_tab === "network";
+  const needStatic =
+    settings.active_tab === "system" &&
+    (staticMetric.value === null || now - lastStaticFetchAt >= STATIC_REFRESH_MS);
 
   try {
     const tasks: Promise<void>[] = [];
+    let latestDynamic: DynamicMetric | null = null;
+    let latestConnections: NetworkConnectionMetric | null = null;
+
     if (needDynamic) {
       tasks.push(
         fetchDynamicMetric(controller.signal).then((res) => {
           dynamicMetric.value = res;
+          latestDynamic = res;
         }),
       );
     }
@@ -135,6 +92,7 @@ const fetchData = async () => {
       tasks.push(
         fetchStaticMetric(controller.signal).then((res) => {
           staticMetric.value = res;
+          lastStaticFetchAt = Date.now();
         }),
       );
     }
@@ -142,6 +100,7 @@ const fetchData = async () => {
       tasks.push(
         fetchNetworkConnections(controller.signal).then((res) => {
           connectionMetric.value = res;
+          latestConnections = res;
         }),
       );
     }
@@ -155,6 +114,10 @@ const fetchData = async () => {
 
     const results = await Promise.allSettled(tasks);
     if (controller.signal.aborted) return;
+
+    if (latestDynamic || latestConnections) {
+      pushSample(latestDynamic, latestConnections, now);
+    }
 
     const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
     if (failed) {
@@ -175,14 +138,14 @@ const fetchData = async () => {
   }
 };
 
-const startPolling = (showToast = false) => {
+const startPolling = (notify = false) => {
   if (timerId !== null) clearInterval(timerId);
   timerId = window.setInterval(() => {
     if (!isStopped.value) {
       fetchData();
     }
   }, uiState.refreshInterval);
-  if (showToast) {
+  if (notify) {
     success(`刷新间隔已调整为 ${uiState.refreshInterval / 1000} 秒`);
   }
 };
@@ -229,10 +192,10 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <!-- 整个应用容器 -->
   <div class="mx-auto p-5 bg-background text-foreground min-h-screen">
-    <!-- Header -->
-    <header class="flex justify-between items-center mb-8 pb-5 border-b border-border">
+    <header
+      class="flex flex-wrap justify-between items-center gap-3 mb-8 pb-5 border-b border-border"
+    >
       <div class="flex items-center gap-2">
         <svg
           width="24"
@@ -255,16 +218,14 @@ onUnmounted(() => {
           :class="statusToneClass(uiState.status)"
         ></span>
         <span>{{ uiState.status }}</span>
-
         <span class="font-mono">{{ uiState.lastUpdated }}</span>
 
-        <!-- Select -->
         <AppInput
           as="select"
           surface="card"
           :value="uiState.refreshInterval"
-          @change="handleRefreshIntervalChange"
           class="cursor-pointer"
+          @change="handleRefreshIntervalChange"
         >
           <option :value="1000">1s</option>
           <option :value="2000">2s</option>
@@ -274,16 +235,16 @@ onUnmounted(() => {
           <option :value="30000">30s</option>
         </AppInput>
 
-        <!-- 设置齿轮按钮 -->
         <button
-          @click="showSettings = true"
-          class="text-muted-foreground hover:text-white transition-colors"
+          type="button"
+          class="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
           title="设置"
+          @click="showSettings = true"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            width="24"
-            height="24"
+            width="22"
+            height="22"
             fill="currentColor"
             viewBox="0 0 16 16"
           >
@@ -298,64 +259,38 @@ onUnmounted(() => {
       </div>
     </header>
 
-    <!-- Tabs -->
     <nav class="flex gap-2 mb-5">
       <button
-        @click="handleTabChange('system')"
+        v-for="tab in tabs"
+        :key="tab.id"
+        type="button"
         class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
-        :class="[
-          settings.active_tab === 'system'
-            ? 'text-white border-b-2 border-primary-soft bg-transparent'
-            : 'text-muted-foreground bg-card/50 hover:bg-card',
-        ]"
+        :class="
+          settings.active_tab === tab.id
+            ? 'text-foreground border-b-2 border-primary-soft bg-transparent'
+            : 'text-muted-foreground bg-card/50 hover:bg-card'
+        "
+        @click="handleTabChange(tab.id)"
       >
-        系统概览
-      </button>
-      <button
-        @click="handleTabChange('network')"
-        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
-        :class="[
-          settings.active_tab === 'network'
-            ? 'text-white border-b-2 border-primary-soft bg-transparent'
-            : 'text-muted-foreground bg-card/50 hover:bg-card',
-        ]"
-      >
-        网络连接
-      </button>
-      <button
-        @click="handleTabChange('monitoringCharts')"
-        class="px-5 py-2 text-sm font-semibold cursor-pointer border border-border rounded-lg transition-colors"
-        :class="[
-          settings.active_tab === 'monitoringCharts'
-            ? 'text-white border-b-2 border-primary-soft bg-transparent'
-            : 'text-muted-foreground bg-card/50 hover:bg-card',
-        ]"
-      >
-        监控图表
+        {{ tab.label }}
       </button>
     </nav>
 
-    <!-- Tab: System Overview -->
-    <div v-if="settings.active_tab === 'system'">
-      <SystemOverview :dynamic="dynamicMetric" :static-info="staticMetric" />
-    </div>
-
-    <!-- Tab: Network Connections -->
-    <div v-if="settings.active_tab === 'network'" class="p-0">
+    <KeepAlive>
+      <SystemOverview
+        v-if="settings.active_tab === 'system'"
+        :dynamic="dynamicMetric"
+        :static-info="staticMetric"
+      />
       <NetworkConnectionTable
+        v-else-if="settings.active_tab === 'network'"
         :connection-data="connectionMetric"
         :aggregation-data="aggregationMetric"
       />
-    </div>
-    <!-- Tab: Analytics -->
-    <div v-if="settings.active_tab === 'monitoringCharts'">
-      <MonitoringCharts :data="legacyData" />
-    </div>
+      <MonitoringCharts v-else />
+    </KeepAlive>
 
     <SettingsModal v-model:isOpen="showSettings" />
-
     <Toaster />
   </div>
 </template>
-
-<style></style>

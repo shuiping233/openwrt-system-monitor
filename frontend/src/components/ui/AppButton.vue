@@ -19,7 +19,9 @@ const props = defineProps<{
   <button
     type="button"
     :disabled="props.disabled"
-    :class="cn(buttonBase, buttonVariants[props.variant ?? 'default'], buttonSizes[props.size ?? 'sm'])"
+    :class="
+      cn(buttonBase, buttonVariants[props.variant ?? 'default'], buttonSizes[props.size ?? 'sm'])
+    "
   >
     <slot />
   </button>
