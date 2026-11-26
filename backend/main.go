@@ -40,13 +40,15 @@ func main() {
 		trafficKeyExpiredTime       = flag.Duration("traffic-key-expired-time", model.MinServiceRunDuration, "metric update interval")
 		dnsServerIp                 = flag.String("dns-server-ip", "127.0.0.1", "dns server ip , ipv6 support , only support tcp or udp 53 port dns")
 		dnsQueryTimeout             = flag.Duration("dns-query-timeout", 1*time.Second, "dns query timeout")
+		enableOpenAPI               = flag.Bool("enable-openapi", true, "expose OpenAPI v3.1 JSON at /openapi.json")
 	)
 	flag.Parse()
 
+	mux := http.NewServeMux()
 	addr := *host + ":" + strconv.Itoa(*port)
 	httpServer := &http.Server{
 		Addr:              addr,
-		Handler:           http.DefaultServeMux,
+		Handler:           routers.GzipMiddleware(mux, model.GzipThreshold),
 		ReadHeaderTimeout: model.HttpServerReadHeaderTimeout,
 		ReadTimeout:       model.HttpServerReadTimeout,
 		WriteTimeout:      model.HttpServerWriteTimeout,
@@ -63,6 +65,7 @@ func main() {
 	log.Printf("trafficKeyExpiredTime : %v", *trafficKeyExpiredTime)
 	log.Printf("dnsServerIp : %v", *dnsServerIp)
 	log.Printf("dnsQueryTimeout : %v", *dnsQueryTimeout)
+	log.Printf("enableOpenAPI : %v", *enableOpenAPI)
 
 	routers.InitAllMetricService(
 		*staticMetricInterval,
@@ -98,16 +101,9 @@ func main() {
 
 	routers.RunAllMetricService(ctx)
 
-	// webFS, _ := fs.Sub(frontend.WebEmb, frontend.FrontendDistPath)
-	// http.Handle("/", http.FileServer(http.FS(webFS)))
+	routers.RegisterAPIRoutes(mux, *enableOpenAPI)
 	routers.InitFs(frontend.WebEmb, frontend.FrontendDistPath)
-	http.HandleFunc("/", routers.FileServer)
-
-	http.HandleFunc("/metric/dynamic", routers.DynamicMetricHandler)
-	http.HandleFunc("/metric/network_connection", routers.NetworkConnectionMetricHandler)
-	http.HandleFunc("/metric/static", routers.StaticMetricHandler)
-	http.HandleFunc("/metric/aggregation_traffic", routers.AggregationTrafficHandler)
-	http.HandleFunc("/dns/query", routers.DnsQueryHandler)
+	mux.HandleFunc("GET /", routers.FileServer)
 
 	log.Printf("listen http://%s/", addr)
 	log.Printf("Interface url : http://%s/metric/dynamic", addr)
@@ -115,6 +111,9 @@ func main() {
 	log.Printf("Interface url : http://%s/metric/static", addr)
 	log.Printf("Interface url : http://%s/metric/aggregation_traffic", addr)
 	log.Printf("Interface url : http://%s/dns/query", addr)
+	if *enableOpenAPI {
+		log.Printf("OpenAPI v3.1 url : http://%s/openapi.json", addr)
+	}
 	if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("listen error: %s\n", err)
 	}

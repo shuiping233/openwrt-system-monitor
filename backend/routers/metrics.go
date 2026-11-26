@@ -2,12 +2,7 @@ package routers
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
-	"net/http"
 	"openwrt-diskio-api/backend/metric"
-	"openwrt-diskio-api/backend/model"
-	"openwrt-diskio-api/backend/utils"
 	"time"
 
 	"github.com/spf13/afero"
@@ -49,99 +44,4 @@ func RunAllMetricService(ctx context.Context) {
 	for index := range workerNumber {
 		go Background.Worker(index)
 	}
-}
-
-func DynamicMetricHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "only GET", http.StatusMethodNotAllowed)
-		return
-	}
-
-	utils.SetJsonHeader(w)
-
-	jsonBytes, isGzip := Background.GetJsonBytes(model.JsonCacheKeyDynamicMetric)
-	if len(jsonBytes) == 0 {
-		var err error
-		jsonBytes, err = json.Marshal(&model.DynamicMetric{})
-		if err != nil {
-			errMsg := fmt.Sprintf("json marshal error : %s", err.Error())
-			http.Error(w, errMsg, http.StatusInternalServerError)
-			return
-		}
-	}
-	if isGzip {
-		utils.SetGzipHeader(w)
-	}
-	_, _ = w.Write(jsonBytes)
-	Background.DynamicMetricServiceActiveSignal()
-}
-
-func NetworkConnectionMetricHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "only GET", http.StatusMethodNotAllowed)
-		return
-	}
-
-	utils.SetJsonHeader(w)
-
-	jsonBytes, isGzip := Background.GetJsonBytes(model.JsonCacheKeyNetworkConnectionMetric)
-	if len(jsonBytes) == 0 {
-		var err error
-		jsonBytes, err = json.Marshal(&model.NetworkConnectionMetric{})
-		if err != nil {
-			errMsg := fmt.Sprintf("json marshal error : %s", err.Error())
-			http.Error(w, errMsg, http.StatusInternalServerError)
-			return
-		}
-	}
-	if isGzip {
-		utils.SetGzipHeader(w)
-	}
-	_, _ = w.Write(jsonBytes)
-}
-
-func StaticMetricHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "only GET", http.StatusMethodNotAllowed)
-		return
-	}
-	utils.SetJsonHeader(w)
-
-	jsonBytes, isGzip := Background.GetJsonBytes(model.JsonCacheKeyStaticMetric)
-	if len(jsonBytes) == 0 {
-		var err error
-		jsonBytes, err = json.Marshal(&model.StaticMetric{})
-		if err != nil {
-			errMsg := fmt.Sprintf("json marshal error : %s", err.Error())
-			http.Error(w, errMsg, http.StatusInternalServerError)
-			return
-		}
-	}
-	if isGzip {
-		utils.SetGzipHeader(w)
-	}
-	_, _ = w.Write(jsonBytes)
-}
-func AggregationTrafficHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "only GET", http.StatusMethodNotAllowed)
-		return
-	}
-	utils.SetJsonHeader(w)
-
-	jsonBytes, isGzip := Background.GetJsonBytes(model.JsonCacheKeyAggregationTraffic)
-	if len(jsonBytes) == 0 {
-		var err error
-		jsonBytes, err = json.Marshal(&model.AggregationTrafficMetric{})
-		if err != nil {
-			errMsg := fmt.Sprintf("json marshal error : %s", err.Error())
-			http.Error(w, errMsg, http.StatusInternalServerError)
-			return
-		}
-	}
-	if isGzip {
-		utils.SetGzipHeader(w)
-	}
-	_, _ = w.Write(jsonBytes)
-	Background.AggregationTrafficServiceActiveSignal()
 }

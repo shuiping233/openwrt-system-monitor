@@ -1,16 +1,26 @@
 package routers
 
 import (
-	"encoding/json"
+	"context"
 	"net/http"
 	"strings"
 	"time"
 
 	"openwrt-diskio-api/backend/dns"
-	"openwrt-diskio-api/backend/utils"
+	"openwrt-diskio-api/backend/model"
+
+	"github.com/danielgtaylor/huma/v2"
 )
 
 var dnsQueryService *dns.DnsQueryService
+
+type DnsQueryInput struct {
+	IP []string `query:"ip" required:"true" doc:"Target IP addresses (supports repeated ip params or comma-separated values)"`
+}
+
+type DnsQueryOutput struct {
+	Body model.DnsResult
+}
 
 func InitDnsQueryService(dnsServerIp string, dnsQueryTimeout time.Duration) {
 	dnsQueryService = dns.NewDnsQueryService(
@@ -19,47 +29,32 @@ func InitDnsQueryService(dnsServerIp string, dnsQueryTimeout time.Duration) {
 	)
 }
 
-func DnsQueryHandler(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodGet {
-		http.Error(w, "only GET", http.StatusMethodNotAllowed)
-		return
-	}
-
-	query := r.URL.Query()
-	ipParams, ok := query["ip"]
-	if !ok {
-		http.Error(w, "missing \"ip\" query parameter", http.StatusBadRequest)
-		return
-	}
-
-	var ips []string
-	for _, item := range ipParams {
-		if strings.Contains(item, ",") {
-			ips = append(ips, strings.Split(item, ",")...)
-		} else {
-			ips = append(ips, item)
+func RegisterDnsRoutes(api huma.API) {
+	huma.Register(api, huma.Operation{
+		OperationID: "query-dns-ptr",
+		Method:      http.MethodGet,
+		Path:        "/dns/query",
+		Summary:     "Reverse DNS lookup for IP addresses",
+		Tags:        []string{"DNS"},
+	}, func(ctx context.Context, input *DnsQueryInput) (*DnsQueryOutput, error) {
+		finalIps := make([]string, 0, len(input.IP))
+		for _, item := range input.IP {
+			for _, part := range strings.Split(item, ",") {
+				if trimmed := strings.TrimSpace(part); trimmed != "" {
+					finalIps = append(finalIps, trimmed)
+				}
+			}
 		}
-	}
 
-	finalIps := make([]string, 0, len(ips))
-	for _, ip := range ips {
-		trimmed := strings.TrimSpace(ip)
-		if trimmed != "" {
-			finalIps = append(finalIps, trimmed)
+		if len(finalIps) == 0 {
+			return nil, huma.Error400BadRequest(`"ip" parameter is empty`)
 		}
-	}
 
-	if len(finalIps) == 0 {
-		http.Error(w, "\"ip\" parameter is empty", http.StatusBadRequest)
-		return
-	}
+		results, err := dnsQueryService.LookupAddr(finalIps)
+		if err != nil {
+			return nil, huma.Error500InternalServerError(err.Error())
+		}
 
-	results, err := dnsQueryService.LookupAddr(finalIps)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	utils.SetJsonHeader(w)
-	_ = json.NewEncoder(w).Encode(results)
+		return &DnsQueryOutput{Body: results}, nil
+	})
 }

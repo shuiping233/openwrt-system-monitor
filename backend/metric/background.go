@@ -5,19 +5,23 @@ package metric
 
 import (
 	"context"
-	"encoding/json"
 	"log"
 	"sync"
 	"time"
 
 	"openwrt-diskio-api/backend/model"
-	"openwrt-diskio-api/backend/utils"
 )
+
+type snapshotEntry struct {
+	UpdateAt time.Time
+	ExpireAt time.Time
+	Data     any
+}
 
 type BackgroundService struct {
 	Reader                                 FsReaderInterface
 	Runner                                 CommandRunnerInterface
-	jsonCache                              sync.Map
+	snapshotCache                          sync.Map
 	UpdateStaticMetricInterval             uint
 	UpdateDynamicMetricInterval            uint
 	UpdateNetworkConnectionDetailsInterval uint
@@ -43,12 +47,15 @@ func (b *BackgroundService) SetConfig(
 	b.TrafficCaptureInterfaceName = trafficCaptureInterfaceName
 	b.TrafficKeyExpiredTime = trafficKeyExpiredTime
 }
+
 func (b *BackgroundService) SetUpdateStaticMetricInterval(interval uint) {
 	b.UpdateStaticMetricInterval = interval
 }
+
 func (b *BackgroundService) SetUpdateDynamicMetricInterval(interval uint) {
 	b.UpdateDynamicMetricInterval = interval
 }
+
 func (b *BackgroundService) SetUpdateNetworkConnectionDetailsInterval(interval uint) {
 	b.UpdateNetworkConnectionDetailsInterval = interval
 }
@@ -65,30 +72,13 @@ func (b *BackgroundService) UpdateStaticMetric() {
 		b.TrafficCaptureInterfaceName = SelectPrimaryLanInterface(roles)
 	}
 
-	jsonBytes, err := json.Marshal(&model.StaticMetric{
-		Network: staticNetworkMetric,
-		System:  staticSystemMetric,
-	})
-	if err != nil {
-		log.Fatalf("StaticMetric json marshal error : %s", err)
-	}
-
-	isGzip := false
-	if len(jsonBytes) > model.GzipThreshold {
-		gzipBytes, err := utils.GzipBytes(jsonBytes)
-		if err != nil {
-			log.Printf("StaticMetric gzip error : %s", err)
-		} else {
-			isGzip = true
-			jsonBytes = gzipBytes
-		}
-	}
-
-	b.setJsonBytes(
+	b.setSnapshot(
 		model.JsonCacheKeyStaticMetric,
 		time.Duration(updateInterval)*time.Second,
-		jsonBytes,
-		isGzip,
+		&model.StaticMetric{
+			Network: staticNetworkMetric,
+			System:  staticSystemMetric,
+		},
 	)
 }
 
@@ -107,33 +97,17 @@ func (b *BackgroundService) RunDynamicMetricService(ctx context.Context) {
 }
 
 func (b *BackgroundService) DynamicMetricServiceActiveSignal() {
-	b.dynamicMetricService.ActiveSignal()
+	if b.dynamicMetricService != nil {
+		b.dynamicMetricService.ActiveSignal()
+	}
 }
 
 func (b *BackgroundService) UpdateDynamicMetric() {
 	dynamicMetric := b.dynamicMetricService.GetDynamicMetric()
-	updateInterval := b.UpdateDynamicMetricInterval
-	jsonBytes, err := json.Marshal(dynamicMetric)
-	if err != nil {
-		log.Fatalf("dynamicMetric json marshal error : %s", err)
-	}
-
-	isGzip := false
-	if len(jsonBytes) > model.GzipThreshold {
-		gzipBytes, err := utils.GzipBytes(jsonBytes)
-		if err != nil {
-			log.Printf("StaticMetric gzip error : %s", err)
-		} else {
-			isGzip = true
-			jsonBytes = gzipBytes
-		}
-	}
-
-	b.setJsonBytes(
+	b.setSnapshot(
 		model.JsonCacheKeyDynamicMetric,
-		time.Duration(updateInterval)*time.Second,
-		jsonBytes,
-		isGzip,
+		time.Duration(b.UpdateDynamicMetricInterval)*time.Second,
+		dynamicMetric,
 	)
 }
 
@@ -151,64 +125,32 @@ func (b *BackgroundService) RunAggregationTrafficService(ctx context.Context) {
 }
 
 func (b *BackgroundService) AggregationTrafficServiceActiveSignal() {
-	b.ebpfService.ActiveSignal()
+	if b.ebpfService != nil {
+		b.ebpfService.ActiveSignal()
+	}
 }
 
 func (b *BackgroundService) UpdateAggregationTrafficMetric() {
 	aggregationTrafficMetric := b.ebpfService.GetAggregationTrafficMetric()
-	jsonBytes, err := json.Marshal(aggregationTrafficMetric)
-	if err != nil {
-		log.Fatalf("AggregationTrafficMetric json marshal error : %s", err)
-	}
-
-	isGzip := false
-	if len(jsonBytes) > model.GzipThreshold {
-		gzipBytes, err := utils.GzipBytes(jsonBytes)
-		if err != nil {
-			log.Printf("StaticMetric gzip error : %s", err)
-		} else {
-			isGzip = true
-			jsonBytes = gzipBytes
-		}
-	}
-
-	b.setJsonBytes(
+	b.setSnapshot(
 		model.JsonCacheKeyAggregationTraffic,
-		time.Duration(1)*time.Second,
-		jsonBytes,
-		isGzip,
+		time.Second,
+		aggregationTrafficMetric,
 	)
 }
 
 func (b *BackgroundService) UpdateNetworkConnectionDetails() {
-	updateInterval := b.UpdateNetworkConnectionDetailsInterval
-
 	privateCidr := ReadPrivateIpv4Addresses(b.Runner)
 
-	networkConnectionMetric := &model.NetworkConnectionMetric{}
+	networkConnectionMetric := &model.NetworkConnectionMetric{
+		Details: []model.NetworkConnection{},
+	}
 	ReadConnectionMetric(b.Reader, networkConnectionMetric, privateCidr)
 
-	jsonBytes, err := json.Marshal(networkConnectionMetric)
-	if err != nil {
-		log.Fatalf("NetworkConnectionDetails json marshal error : %s", err)
-	}
-
-	isGzip := false
-	if len(jsonBytes) > model.GzipThreshold {
-		gzipBytes, err := utils.GzipBytes(jsonBytes)
-		if err != nil {
-			log.Printf("StaticMetric gzip error : %s", err)
-		} else {
-			isGzip = true
-			jsonBytes = gzipBytes
-		}
-	}
-
-	b.setJsonBytes(
+	b.setSnapshot(
 		model.JsonCacheKeyNetworkConnectionMetric,
-		time.Duration(updateInterval)*time.Second,
-		jsonBytes,
-		isGzip,
+		time.Duration(b.UpdateNetworkConnectionDetailsInterval)*time.Second,
+		networkConnectionMetric,
 	)
 }
 
@@ -232,30 +174,30 @@ func (b *BackgroundService) Worker(index int) {
 	log.Printf("worker %d exit", index)
 }
 
-func (b *BackgroundService) setJsonBytes(key string, updateInterval time.Duration, value []byte, isGzip bool) {
+func (b *BackgroundService) setSnapshot(key string, updateInterval time.Duration, value any) {
 	now := time.Now().UTC()
-	b.jsonCache.Store(key,
-		model.CacheValue{
-			UpdateAt: now,
-			ExpireAt: now.Add(updateInterval),
-			Data:     value,
-			IsGzip:   isGzip,
-		},
-	)
+	b.snapshotCache.Store(key, snapshotEntry{
+		UpdateAt: now,
+		ExpireAt: now.Add(updateInterval),
+		Data:     value,
+	})
 }
-func (b *BackgroundService) GetJsonBytes(key string) ([]byte, bool) {
-	rawCache, ok := b.jsonCache.Load(key)
+
+func (b *BackgroundService) SetSnapshot(key string, updateInterval time.Duration, value any) {
+	b.setSnapshot(key, updateInterval, value)
+}
+
+func (b *BackgroundService) getSnapshot(key string) any {
+	rawCache, ok := b.snapshotCache.Load(key)
 	if !ok {
-		log.Printf("get json cache failed : %s not found", key)
-		return []byte{}, false
+		return nil
 	}
-	cache, ok := rawCache.(model.CacheValue)
+	entry, ok := rawCache.(snapshotEntry)
 	if !ok {
-		log.Fatalf("get json cache %q failed : not valid %T ", key, model.CacheValue{})
+		return nil
 	}
 
-	now := time.Now().UTC()
-	if now.After(cache.ExpireAt) {
+	if time.Now().UTC().After(entry.ExpireAt) && b.UpdateEventChan != nil {
 		if _, loading := b.updatingStatusMap.LoadOrStore(key, true); !loading {
 			select {
 			case b.UpdateEventChan <- key:
@@ -264,13 +206,60 @@ func (b *BackgroundService) GetJsonBytes(key string) ([]byte, bool) {
 			}
 		}
 	}
-	return cache.Data, cache.IsGzip
+	return entry.Data
+}
+
+func (b *BackgroundService) GetDynamicMetric() *model.DynamicMetric {
+	if v, ok := b.getSnapshot(model.JsonCacheKeyDynamicMetric).(*model.DynamicMetric); ok && v != nil {
+		return v
+	}
+	return &model.DynamicMetric{
+		Storage: model.StorageMetric{Devices: []model.StorageDeviceMetric{}},
+		Cpu:     model.CpuMetric{Cores: []model.CpuCoreMetric{}},
+		Network: model.NetworkMetric{Interfaces: []model.NetworkInterfaceIoMetric{}},
+	}
+}
+
+func (b *BackgroundService) GetStaticMetric() *model.StaticMetric {
+	if v, ok := b.getSnapshot(model.JsonCacheKeyStaticMetric).(*model.StaticMetric); ok && v != nil {
+		return v
+	}
+	return &model.StaticMetric{
+		Network: model.StaticNetworkMetric{
+			Global: model.StaticGlobalNetworkMetric{
+				Dns:           []string{},
+				WanInterfaces: []string{},
+				LanInterfaces: []string{},
+			},
+			Interfaces: []model.StaticNetworkInterfaceMetric{},
+		},
+	}
+}
+
+func (b *BackgroundService) GetNetworkConnectionMetric() *model.NetworkConnectionMetric {
+	if v, ok := b.getSnapshot(model.JsonCacheKeyNetworkConnectionMetric).(*model.NetworkConnectionMetric); ok && v != nil {
+		return v
+	}
+	return &model.NetworkConnectionMetric{
+		Details: []model.NetworkConnection{},
+	}
+}
+
+func (b *BackgroundService) GetAggregationTrafficMetric() *model.AggregationTrafficMetric {
+	if v, ok := b.getSnapshot(model.JsonCacheKeyAggregationTraffic).(*model.AggregationTrafficMetric); ok && v != nil {
+		return v
+	}
+	return &model.AggregationTrafficMetric{
+		Details: []model.AggregationTrafficDetails{},
+	}
 }
 
 func (b *BackgroundService) Close() {
 	if b.UpdateEventChan != nil {
 		close(b.UpdateEventChan)
 	}
-	b.ebpfService.Close()
+	if b.ebpfService != nil {
+		b.ebpfService.Close()
+	}
 	b.wg.Wait()
 }
