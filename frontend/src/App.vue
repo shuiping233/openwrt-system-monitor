@@ -1,36 +1,95 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, onUnmounted, watch, type Ref } from "vue";
+import { computed, onMounted, onUnmounted, reactive, ref, shallowRef } from "vue";
 import dayjs from "dayjs";
+import {
+  fetchAggregationTraffic,
+  fetchDynamicMetric,
+  fetchNetworkConnections,
+  fetchStaticMetric,
+} from "./api/client";
 import type {
+  AggregationTrafficMetric,
+  DynamicMetric,
+  NetworkConnectionMetric,
+  StaticMetric,
+} from "./api/types";
+import { useBackgroundStop } from "./composables/useBackgroundStop";
+import { useSettings, type TabType } from "./composables/useSettings";
+import { useToast } from "./composables/useToast";
+import { APP_CONFIG } from "./config/app";
+import { statusToneClass } from "./lib/ui";
+import type {
+  AggregationTrafficResponse,
+  ConnectionApiResponse,
   DynamicApiResponse,
   StaticApiResponse,
-  ConnectionApiResponse,
-  AggregationTrafficResponse,
 } from "./model";
-import { APP_CONFIG } from "./config/app";
-import SettingsModal from "./components/SettingsModal.vue";
-import NetworkConnectionTable from "./components/NetworkConnectionTable.vue";
-import SystemOverview from "./components/SystemOverview.vue";
 import MonitoringCharts from "./components/MonitoringCharts.vue";
-import AppInput from "./components/ui/AppInput.vue";
-import { useToast } from "./useToast";
+import NetworkConnectionTable from "./components/NetworkConnectionTable.vue";
+import SettingsModal from "./components/SettingsModal.vue";
+import SystemOverview from "./components/SystemOverview.vue";
 import Toaster from "./components/Toaster.vue";
-import { useDatabase } from "./useDatabase";
-import { covertDataBytes, normalizeToBytes } from "./utils/convert";
-import type { HistoryRecord } from "./model";
-import { useSettings, type TabType } from "./useSettings";
-import { useBackgroundStop } from "./useBackgroundStop";
-import { statusToneClass } from "./lib/ui";
+import AppInput from "./components/ui/AppInput.vue";
 
-const { addHistoryBatch } = useDatabase();
-const { settings, setConfig, init: initSettings } = useSettings();
+const { settings, setConfig } = useSettings();
 const { registerCallbacks, isStopped } = useBackgroundStop();
+const { success, error } = useToast();
 
-const data = reactive({
-  dynamic: {} as DynamicApiResponse,
-  static: {} as StaticApiResponse,
-  connection: {} as ConnectionApiResponse,
-  aggregation: {} as AggregationTrafficResponse,
+const dynamicMetric = shallowRef<DynamicMetric | null>(null);
+const staticMetric = shallowRef<StaticMetric | null>(null);
+const connectionMetric = shallowRef<NetworkConnectionMetric | null>(null);
+const aggregationMetric = shallowRef<AggregationTrafficMetric | null>(null);
+
+// 临时兼容层：在 Commit 5/6 重写图表和表格前保持旧子组件可编译
+const legacyData = computed(() => {
+  const dyn = dynamicMetric.value;
+  const legacyCpu: DynamicApiResponse["cpu"] = {};
+  if (dyn?.cpu) {
+    legacyCpu.total = {
+      usage: dyn.cpu.total.usage,
+      temperature: dyn.cpu.total.temperature ?? { value: -1, unit: "°C" },
+    };
+    for (const c of dyn.cpu.cores) {
+      legacyCpu[c.name] = {
+        usage: c.usage,
+        temperature: c.temperature ?? { value: -1, unit: "°C" },
+      };
+    }
+  }
+  const legacyNet: DynamicApiResponse["network"] = dyn?.network
+    ? { total: dyn.network.total }
+    : undefined;
+  if (dyn?.network && legacyNet) {
+    for (const iface of dyn.network.interfaces) {
+      legacyNet[iface.name] = { incoming: iface.incoming, outgoing: iface.outgoing };
+    }
+  }
+  const legacyStorage: DynamicApiResponse["storage"] = {};
+  if (dyn?.storage) {
+    for (const dev of dyn.storage.devices) {
+      legacyStorage[dev.name] = {
+        read: dev.read ?? { value: -1, unit: "B/S" },
+        write: dev.write ?? { value: -1, unit: "B/S" },
+        total: dev.total ?? { value: -1, unit: "B" },
+        used: dev.used ?? { value: -1, unit: "B" },
+        used_percent: dev.used_percent ?? { value: -1, unit: "%" },
+      };
+    }
+  }
+  return {
+    dynamic: (dyn
+      ? {
+          cpu: legacyCpu,
+          network: legacyNet,
+          storage: legacyStorage,
+          memory: dyn.memory,
+          system: dyn.system,
+        }
+      : {}) as DynamicApiResponse,
+    static: {} as StaticApiResponse,
+    connection: (connectionMetric.value ?? {}) as ConnectionApiResponse,
+    aggregation: (aggregationMetric.value ?? {}) as AggregationTrafficResponse,
+  };
 });
 
 const showSettings = ref(false);
@@ -38,279 +97,102 @@ const showSettings = ref(false);
 const uiState = reactive({
   lastUpdated: "--",
   isLoading: false,
-  refreshInterval: 2000,
+  refreshInterval: settings.refresh_interval,
   status: "初始化",
 });
 
-let timer: Ref<number | null> = ref(null);
+let timerId: number | null = null;
+let currentAbort: AbortController | null = null;
+let stopUnregister: (() => void) | null = null;
 
-// ================= 3. 辅助函数 =================
-
-const formatTime = (): string => {
-  return dayjs().format("YYYY-MM-DD HH:mm:ss");
-};
-
-// ================= 数据存储逻辑 =================
-
-/**
- * 将动态数据保存到数据库
- */
-const saveDynamicDataToDB = (
-  dynamicData: DynamicApiResponse,
-  connectionData: ConnectionApiResponse,
-) => {
-  if (!dynamicData) return;
-  const now = Date.now();
-  const records: Omit<HistoryRecord, "id">[] = [];
-
-  // CPU 使用率
-  const cpuUsage = dynamicData.cpu?.total?.usage;
-  if (cpuUsage?.value !== undefined) {
-    records.push({
-      timestamp: now,
-      metric: "cpu_total",
-      value: cpuUsage.value,
-      unit: cpuUsage.unit,
-      label: "total",
-    });
-  }
-
-  // 1. CPU Temp: 平均值
-  if (dynamicData.cpu) {
-    let totalTemp = 0,
-      count = 0;
-    Object.values(dynamicData.cpu).forEach((c: any) => {
-      if (c.temperature.value > 0) {
-        totalTemp += c.temperature.value;
-        count++;
-      }
-    });
-    if (count > 0) {
-      const unit = Object.values(dynamicData.cpu)[0].temperature.unit;
-      records.push({
-        timestamp: now,
-        metric: "cpu_temp",
-        value: totalTemp / count,
-        unit: unit,
-        label: "average",
-      });
-    }
-  }
-
-  // 3. Memory: 内存使用量和百分比
-  if (dynamicData.memory) {
-    if (dynamicData.memory.used) {
-      const [value, unit] = covertDataBytes(
-        dynamicData.memory.used.value,
-        dynamicData.memory.used.unit,
-        dynamicData.memory.total.unit,
-      );
-      records.push({
-        timestamp: now,
-        metric: "memory_used",
-        value: value,
-        unit: unit,
-        label: "used",
-      });
-    }
-    if (dynamicData.memory.used_percent) {
-      records.push({
-        timestamp: now,
-        metric: "memory_used_percent",
-        value: dynamicData.memory.used_percent.value,
-        unit: dynamicData.memory.used_percent.unit,
-        label: "percent",
-      });
-    }
-  }
-
-  // 4. Network: 总网卡 IO 和 pppoe-wan IO
-  if (dynamicData.network?.total) {
-    const totalIn = dynamicData.network.total.incoming;
-    const totalOut = dynamicData.network.total.outgoing;
-    records.push({
-      timestamp: now,
-      metric: "network_in",
-      value: totalIn.value,
-      unit: totalIn.unit,
-      label: "total-down",
-    });
-    records.push({
-      timestamp: now,
-      metric: "network_out",
-      value: totalOut.value,
-      unit: totalOut.unit,
-      label: "total-up",
-    });
-  }
-
-  if (dynamicData.network?.["pppoe-wan"]) {
-    const pppoeIn = dynamicData.network["pppoe-wan"].incoming;
-    const pppoeOut = dynamicData.network["pppoe-wan"].outgoing;
-    records.push({
-      timestamp: now,
-      metric: "network_in",
-      value: pppoeIn.value,
-      unit: pppoeIn.unit,
-      label: "pppoe-wan-down",
-    });
-    records.push({
-      timestamp: now,
-      metric: "network_out",
-      value: pppoeOut.value,
-      unit: pppoeOut.unit,
-      label: "pppoe-wan-up",
-    });
-  }
-
-  // 5. Storage: 总 IO
-  if (dynamicData.storage) {
-    let totalBytes = 0;
-    Object.values(dynamicData.storage).forEach((d: any) => {
-      const readBytes = normalizeToBytes(d.read.value, d.read.unit);
-      const writeBytes = normalizeToBytes(d.write.value, d.write.unit);
-      if (readBytes > 0) totalBytes += readBytes;
-      if (writeBytes > 0) totalBytes += writeBytes;
-    });
-    records.push({
-      timestamp: now,
-      metric: "storage_total_io",
-      value: totalBytes,
-      unit: "B/S",
-      label: "total",
-    });
-  }
-
-  // 6. Connections: 4条记录 (Total, TCP, UDP, Other)
-  if (connectionData?.counts) {
-    const counts = connectionData.counts;
-    records.push({
-      timestamp: now,
-      metric: "connections",
-      value: counts.tcp,
-      unit: "count",
-      label: "TCP",
-    });
-    records.push({
-      timestamp: now,
-      metric: "connections",
-      value: counts.udp,
-      unit: "count",
-      label: "UDP",
-    });
-    records.push({
-      timestamp: now,
-      metric: "connections",
-      value: counts.other,
-      unit: "count",
-      label: "Other",
-    });
-    records.push({
-      timestamp: now,
-      metric: "connections",
-      value: counts.tcp + counts.udp + counts.other,
-      unit: "count",
-      label: "Total",
-    });
-  }
-
-  if (records.length > 0) {
-    addHistoryBatch(records).catch(console.error);
-  }
-};
-
-// ================= 4. 核心逻辑 =================
+const formatTime = (): string => dayjs().format("YYYY-MM-DD HH:mm:ss");
 
 const fetchData = async () => {
+  currentAbort?.abort();
+  const controller = new AbortController();
+  currentAbort = controller;
+
   uiState.isLoading = true;
   uiState.status = "刷新中";
   const reqTime = formatTime();
 
-  const shouldFetchAll =
-    settings.enable_metric_record || settings.active_tab === "monitoringCharts";
-  const shouldFetchDynamic = shouldFetchAll || settings.active_tab === "system";
-  const shouldFetchConnection = shouldFetchAll || settings.active_tab === "network";
-  const shouldFetchStatic = shouldFetchAll || settings.active_tab === "system";
-  const shouldFetchAggregation = shouldFetchAll || settings.active_tab === "network";
+  const onCharts = settings.active_tab === "monitoringCharts";
+  const needDynamic = onCharts || settings.active_tab === "system";
+  const needStatic = settings.active_tab === "system" && staticMetric.value === null;
+  const needConnection = onCharts || settings.active_tab === "network";
+  const needAggregation = settings.active_tab === "network";
 
   try {
-    const requests: Promise<Response>[] = [];
-
-    if (shouldFetchDynamic) requests.push(fetch("/metric/dynamic"));
-    if (shouldFetchConnection) requests.push(fetch("/metric/network_connection"));
-    if (shouldFetchStatic) requests.push(fetch("/metric/static"));
-    if (shouldFetchAggregation) requests.push(fetch("/metric/aggregation_traffic"));
-
-    const responses = await Promise.all(requests);
-
-    let resIndex = 0;
-
-    if (shouldFetchDynamic) {
-      const dRes = responses[resIndex++];
-      if (!dRes.ok) throw new Error(`动态数据接口错误: ${dRes.status} ${dRes.statusText}`);
-      data.dynamic = (await dRes.json()) as DynamicApiResponse;
+    const tasks: Promise<void>[] = [];
+    if (needDynamic) {
+      tasks.push(
+        fetchDynamicMetric(controller.signal).then((res) => {
+          dynamicMetric.value = res;
+        }),
+      );
+    }
+    if (needStatic) {
+      tasks.push(
+        fetchStaticMetric(controller.signal).then((res) => {
+          staticMetric.value = res;
+        }),
+      );
+    }
+    if (needConnection) {
+      tasks.push(
+        fetchNetworkConnections(controller.signal).then((res) => {
+          connectionMetric.value = res;
+        }),
+      );
+    }
+    if (needAggregation) {
+      tasks.push(
+        fetchAggregationTraffic(controller.signal).then((res) => {
+          aggregationMetric.value = res;
+        }),
+      );
     }
 
-    if (shouldFetchConnection) {
-      const cRes = responses[resIndex++];
-      if (!cRes.ok) throw new Error(`网络连接接口错误: ${cRes.status} ${cRes.statusText}`);
-      data.connection = (await cRes.json()) as ConnectionApiResponse;
-    }
+    const results = await Promise.allSettled(tasks);
+    if (controller.signal.aborted) return;
 
-    if (shouldFetchStatic) {
-      const sRes = responses[resIndex++];
-      if (!sRes.ok) throw new Error(`静态数据接口错误: ${sRes.status} ${sRes.statusText}`);
-      data.static = (await sRes.json()) as StaticApiResponse;
-    }
-
-    if (shouldFetchAggregation) {
-      const aRes = responses[resIndex];
-      if (!aRes.ok) throw new Error(`聚合流量接口错误: ${aRes.status} ${aRes.statusText}`);
-      data.aggregation = (await aRes.json()) as AggregationTrafficResponse;
-    }
-
-    if (settings.enable_metric_record) {
-      saveDynamicDataToDB(data.dynamic, data.connection);
+    const failed = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+    if (failed) {
+      throw failed.reason;
     }
 
     uiState.status = "运行中";
   } catch (e) {
-    console.error(e);
+    if (controller.signal.aborted) return;
     uiState.status = "错误";
-    const { error } = useToast();
-
-    if (e instanceof TypeError) {
-      error(`网络错误: ${e.message}`);
-    } else if (e.message.includes("接口错误")) {
-      error(e.message);
-    } else {
-      error(`请求失败: ${e.message}`);
-    }
+    const msg = e instanceof Error ? e.message : String(e);
+    error(`请求失败: ${msg}`);
   } finally {
-    uiState.isLoading = false;
-    uiState.lastUpdated = reqTime;
+    if (currentAbort === controller) {
+      uiState.isLoading = false;
+      uiState.lastUpdated = reqTime;
+    }
   }
 };
 
 const startPolling = (showToast = false) => {
-  if (timer.value) clearInterval(timer.value);
-  timer.value = window.setInterval(() => {
-    // 只有在未停止状态下才执行 fetch
+  if (timerId !== null) clearInterval(timerId);
+  timerId = window.setInterval(() => {
     if (!isStopped.value) {
       fetchData();
     }
   }, uiState.refreshInterval);
   if (showToast) {
-    const { success } = useToast();
     success(`刷新间隔已调整为 ${uiState.refreshInterval / 1000} 秒`);
   }
 };
 
 const stopPolling = () => {
-  if (timer.value) {
-    clearInterval(timer.value);
-    timer.value = null;
+  if (timerId !== null) {
+    clearInterval(timerId);
+    timerId = null;
   }
+  currentAbort?.abort();
 };
 
 const handleRefreshIntervalChange = (event: Event) => {
@@ -321,38 +203,27 @@ const handleRefreshIntervalChange = (event: Event) => {
 
 const handleTabChange = (tab: TabType) => {
   setConfig("active_tab", tab);
-  if (settings.enable_metric_record === false) {
-    fetchData();
-  }
+  fetchData();
 };
 
-// ================= 5. 生命周期 =================
-
-onMounted(async () => {
-  await initSettings();
+onMounted(() => {
   uiState.refreshInterval = settings.refresh_interval;
-
-  // 注册后台停止回调
-  registerCallbacks(
+  stopUnregister = registerCallbacks(
     () => {
-      // 停止时的回调
-      console.log("[App] Background stop triggered, pausing data fetch");
       uiState.status = "已暂停(后台)";
     },
     () => {
-      // 恢复时的回调
-      console.log("[App] Resuming from background stop");
-      fetchData(); // 立即刷新一次数据
+      fetchData();
       startPolling();
       uiState.status = "运行中";
     },
   );
-
   fetchData();
   startPolling();
 });
 
 onUnmounted(() => {
+  stopUnregister?.();
   stopPolling();
 });
 </script>
@@ -466,19 +337,19 @@ onUnmounted(() => {
 
     <!-- Tab: System Overview -->
     <div v-if="settings.active_tab === 'system'">
-      <SystemOverview :data="data" />
+      <SystemOverview :dynamic="dynamicMetric" :static-info="staticMetric" />
     </div>
 
     <!-- Tab: Network Connections -->
     <div v-if="settings.active_tab === 'network'" class="p-0">
       <NetworkConnectionTable
-        :connection-data="data.connection"
-        :aggregation-data="data.aggregation"
+        :connection-data="legacyData.connection"
+        :aggregation-data="legacyData.aggregation"
       />
     </div>
     <!-- Tab: Analytics -->
     <div v-if="settings.active_tab === 'monitoringCharts'">
-      <MonitoringCharts :data="data" />
+      <MonitoringCharts :data="legacyData" />
     </div>
 
     <SettingsModal v-model:isOpen="showSettings" />

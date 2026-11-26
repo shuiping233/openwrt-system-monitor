@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useToast } from "../useToast";
+import { useToast } from "../composables/useToast";
 
 const { list, removeToast } = useToast();
 </script>
@@ -51,12 +51,13 @@ const { list, removeToast } = useToast();
         </div>
 
         <div class="flex-1">
-          <p class="text-sm font-medium text-white">{{ item.message }}</p>
+          <p class="text-sm font-medium text-foreground">{{ item.message }}</p>
         </div>
 
         <button
+          type="button"
+          class="ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
           @click.stop="removeToast(item.id)"
-          class="ml-2 text-muted-foreground hover:text-white"
         >
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path
