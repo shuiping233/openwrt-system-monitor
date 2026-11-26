@@ -343,8 +343,8 @@ onUnmounted(() => {
     <!-- Tab: Network Connections -->
     <div v-if="settings.active_tab === 'network'" class="p-0">
       <NetworkConnectionTable
-        :connection-data="legacyData.connection"
-        :aggregation-data="legacyData.aggregation"
+        :connection-data="connectionMetric"
+        :aggregation-data="aggregationMetric"
       />
     </div>
     <!-- Tab: Analytics -->
