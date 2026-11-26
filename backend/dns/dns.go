@@ -50,6 +50,11 @@ func (dqs *DnsQueryService) Start(ctx context.Context) {
 	go dqs.neighborService.Run(ctx)
 }
 
+// SetLookupHostFnForTest overrides PTR resolution in tests.
+func (dqs *DnsQueryService) SetLookupHostFnForTest(fn func(ctx context.Context, ip string) ([]string, error)) {
+	dqs.lookupHostFn = fn
+}
+
 func (dqs *DnsQueryService) LookupAddr(ips []string) (model.DnsResult, error) {
 	return dqs.LookupAddrContext(context.Background(), ips)
 }

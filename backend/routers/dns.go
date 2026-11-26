@@ -15,7 +15,7 @@ import (
 var dnsQueryService *dns.DnsQueryService
 
 type DnsQueryInput struct {
-	IP []string `query:"ip" required:"true" doc:"Target IP addresses (supports repeated ip params or comma-separated values)"`
+	IP []string `query:"ip,explode" required:"true" doc:"Target IP addresses (supports repeated ip params or comma-separated values)"`
 }
 
 type DnsQueryOutput struct {
