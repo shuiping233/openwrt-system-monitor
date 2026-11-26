@@ -85,7 +85,7 @@ type EbpfNetTrafficService struct {
 	link                netlink.Link
 	metricsMap          map[netip.Addr]*IPMetrics
 	mutex               sync.Mutex
-	lastRequestTimeUnix int64
+	lastRequestTimeUnix atomic.Int64
 	captureStartAt      int64
 	lastFrameTime       time.Time
 	possibleCpuNumber   int
@@ -104,7 +104,7 @@ func NewEbpfNetTrafficService(keyExpiredTime time.Duration) *EbpfNetTrafficServi
 func (svc *EbpfNetTrafficService) InitEbpfInterfaceDevice(targetInterface string) error {
 	possibleCpuNumber, err := ebpf.PossibleCPU()
 	if err != nil {
-		return fmt.Errorf("Get possible cpu number failed: %w", err)
+		return fmt.Errorf("get possible cpu number failed: %w", err)
 	}
 	svc.possibleCpuNumber = possibleCpuNumber
 	log.Printf("Possible cpu number: %d \n", possibleCpuNumber)
@@ -130,18 +130,18 @@ func (svc *EbpfNetTrafficService) InitEbpfInterfaceDevice(targetInterface string
 		svc.interfaceIpv6Prefix = &ipv6Prefix
 	}
 
-	if err := rlimit.RemoveMemlock(); err != nil {
-		return fmt.Errorf("Try to remove ebpf memory lock failed: %w", err)
+	if err = rlimit.RemoveMemlock(); err != nil {
+		return fmt.Errorf("try to remove ebpf memory lock failed: %w", err)
 	}
 
 	objs := bpf.BpfObjects{}
-	if err := bpf.LoadBpfObjects(&objs, nil); err != nil {
-		return fmt.Errorf("Load BPF object failed: %w", err)
+	if err = bpf.LoadBpfObjects(&objs, nil); err != nil {
+		return fmt.Errorf("load BPF object failed: %w", err)
 	}
 
 	link, err := netlink.LinkByName(targetInterface)
 	if err != nil {
-		return fmt.Errorf("Network interface %q not found: %w", targetInterface, err)
+		return fmt.Errorf("network interface %q not found: %w", targetInterface, err)
 	}
 
 	if err := attachTCObjects(link, objs.CountFlow.FD()); err != nil {
@@ -172,7 +172,7 @@ func (svc *EbpfNetTrafficService) frame(
 	}
 
 	// 1. 活跃状态检查：如果太久没请求，停止抓取并清理（保持不变，作为安全阀）
-	lastUnix := atomic.LoadInt64(&svc.lastRequestTimeUnix)
+	lastUnix := svc.lastRequestTimeUnix.Load()
 	if time.Since(time.Unix(0, lastUnix)) > svc.keyExpiredTime {
 		svc.shutdownCapture(objs, lastSnapshots)
 		return
@@ -320,7 +320,7 @@ func (svc *EbpfNetTrafficService) Run(ctx context.Context) {
 
 	keyExpiredTime := svc.keyExpiredTime
 	lastSnapshots := make(map[bpf.BpfFlowKey]frameSnap)
-	atomic.StoreInt64(&svc.lastRequestTimeUnix, time.Now().UnixNano())
+	svc.lastRequestTimeUnix.Store(time.Now().UnixNano())
 	atomic.StoreInt64(&svc.captureStartAt, time.Now().UnixNano())
 
 	for {
@@ -358,7 +358,7 @@ func (svc *EbpfNetTrafficService) shutdownCapture(objs *bpf.BpfObjects, lastSnap
 
 func (svc *EbpfNetTrafficService) ActiveSignal() {
 	// log.Println("Receive ebpf active signal")
-	atomic.StoreInt64(&svc.lastRequestTimeUnix, time.Now().UnixNano())
+	svc.lastRequestTimeUnix.Store(time.Now().UnixNano())
 
 	// 如果通道满了，说明 Run 循环还没来得及处理之前的信号
 	// 没关系，因为时间戳已经原子更新了，Run 下一秒会读到最新的
@@ -514,7 +514,6 @@ func (svc *EbpfNetTrafficService) applySmoothing() {
 		if m.SmoothDownloadPkts < 1 {
 			m.SmoothDownloadPkts = 0
 		}
-
 	}
 }
 
@@ -540,7 +539,11 @@ func (svc *EbpfNetTrafficService) cleanupExpiredFlows(
 	lastSnapshots map[bpf.BpfFlowKey]frameSnap,
 ) {
 	nowKtime := getKtimeNS()
-	timeoutNS := uint64(timeout.Nanoseconds())
+	ns := timeout.Nanoseconds()
+	if ns < 0 {
+		ns = 0
+	}
+	timeoutNS := uint64(ns)
 
 	var (
 		batchSize = EbpfBatchLookupSize
@@ -735,6 +738,9 @@ func getOrCreateMetrics(ip netip.Addr, res map[netip.Addr]*IPMetrics) *IPMetrics
 func getKtimeNS() uint64 {
 	var ts unix.Timespec
 	_ = unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts)
+	if ts.Sec < 0 || ts.Nsec < 0 {
+		return 0
+	}
 	return uint64(ts.Sec)*1e9 + uint64(ts.Nsec)
 }
 
@@ -758,10 +764,7 @@ func (svc *EbpfNetTrafficService) IsLanIp(ip netip.Addr) bool {
 }
 
 func IsWanIp(ip netip.Addr) bool {
-	if ip.IsGlobalUnicast() {
-		return true
-	}
-	return false
+	return ip.IsGlobalUnicast()
 }
 
 func IsUnknownIp(ip netip.Addr) bool {
@@ -801,11 +804,9 @@ func formatIP(n netip.Addr) string {
 func attachTCObjects(link netlink.Link, fd int) error {
 	cleanUpTC(link)
 	qdisc := &netlink.GenericQdisc{
-		QdiscAttrs: netlink.QdiscAttrs{
-			LinkIndex: link.Attrs().Index,
-			Handle:    netlink.MakeHandle(0xffff, 0),
-			Parent:    netlink.HANDLE_CLSACT,
-		},
+		LinkIndex: link.Attrs().Index,
+		Handle:    netlink.MakeHandle(0xffff, 0),
+		Parent:    netlink.HANDLE_CLSACT,
 		QdiscType: "clsact",
 	}
 	if err := netlink.QdiscAdd(qdisc); err != nil {
@@ -815,12 +816,10 @@ func attachTCObjects(link netlink.Link, fd int) error {
 	parents := []uint32{netlink.HANDLE_MIN_INGRESS, netlink.HANDLE_MIN_EGRESS}
 	for _, parent := range parents {
 		filter := &netlink.BpfFilter{
-			FilterAttrs: netlink.FilterAttrs{
-				LinkIndex: link.Attrs().Index,
-				Parent:    parent,
-				Priority:  1,
-				Protocol:  unix.ETH_P_ALL,
-			},
+			LinkIndex:    link.Attrs().Index,
+			Parent:       parent,
+			Priority:     1,
+			Protocol:     unix.ETH_P_ALL,
 			Fd:           fd,
 			DirectAction: true,
 		}

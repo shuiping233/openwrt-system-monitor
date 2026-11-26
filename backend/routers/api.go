@@ -11,6 +11,8 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 )
 
+const metricsTag = "Metrics"
+
 type DynamicMetricOutput struct {
 	Body *model.DynamicMetric
 }
@@ -50,7 +52,7 @@ func RegisterAPIRoutes(mux *http.ServeMux, enableOpenAPI bool) huma.API {
 		Method:      http.MethodGet,
 		Path:        "/metric/dynamic",
 		Summary:     "Get dynamic system metrics",
-		Tags:        []string{"Metrics"},
+		Tags:        []string{metricsTag},
 	}, func(ctx context.Context, input *struct{}) (*DynamicMetricOutput, error) {
 		res := Background.GetDynamicMetric()
 		Background.DynamicMetricServiceActiveSignal()
@@ -62,7 +64,7 @@ func RegisterAPIRoutes(mux *http.ServeMux, enableOpenAPI bool) huma.API {
 		Method:      http.MethodGet,
 		Path:        "/metric/network_connection",
 		Summary:     "Get active network connections",
-		Tags:        []string{"Metrics"},
+		Tags:        []string{metricsTag},
 	}, func(ctx context.Context, input *struct{}) (*NetworkConnectionMetricOutput, error) {
 		return &NetworkConnectionMetricOutput{Body: Background.GetNetworkConnectionMetric()}, nil
 	})
@@ -72,7 +74,7 @@ func RegisterAPIRoutes(mux *http.ServeMux, enableOpenAPI bool) huma.API {
 		Method:      http.MethodGet,
 		Path:        "/metric/static",
 		Summary:     "Get static system and network configuration",
-		Tags:        []string{"Metrics"},
+		Tags:        []string{metricsTag},
 	}, func(ctx context.Context, input *struct{}) (*StaticMetricOutput, error) {
 		return &StaticMetricOutput{Body: Background.GetStaticMetric()}, nil
 	})
@@ -82,7 +84,7 @@ func RegisterAPIRoutes(mux *http.ServeMux, enableOpenAPI bool) huma.API {
 		Method:      http.MethodGet,
 		Path:        "/metric/aggregation_traffic",
 		Summary:     "Get eBPF aggregated per-IP traffic metrics",
-		Tags:        []string{"Metrics"},
+		Tags:        []string{metricsTag},
 	}, func(ctx context.Context, input *struct{}) (*AggregationTrafficOutput, error) {
 		res := Background.GetAggregationTrafficMetric()
 		Background.AggregationTrafficServiceActiveSignal()

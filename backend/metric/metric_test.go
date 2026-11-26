@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 package metric
 
@@ -28,7 +27,7 @@ func (c *TestReader) Exists(path string) bool {
 	return true
 }
 func (c *TestReader) Open(path string) (io.ReadCloser, error) {
-	return nil, nil
+	return nil, errors.New("not implemented")
 }
 
 func NewMockReader(readData string, mockError error, path string) *TestReader {
@@ -81,9 +80,8 @@ func TestReadCpuTemperature(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.testName, func(t *testing.T) {
 			reader := NewMockReader(testCase.readData, testCase.mockError, testProcPaths.CpuTemp())
-			temperature, unit := readCpuTemperature(reader)
+			temperature := readCpuTemperature(reader)
 			assert.Equal(t, testCase.expected, temperature)
-			assert.Equal(t, model.Celsius, unit)
 		})
 	}
 }

@@ -13,9 +13,9 @@ func TestRunnerRun(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, "hello", result)
 
-	result, err = runner.Run("")
+	_, err = runner.Run("")
 	assert.Error(t, err)
 
-	result, err = runner.Run("cat", "/path/notExist")
+	_, err = runner.Run("cat", "/path/notExist")
 	assert.Error(t, err)
 }

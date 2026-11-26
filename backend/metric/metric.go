@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 package metric
 
@@ -28,13 +27,13 @@ type rawConn struct {
 }
 
 // TODO 暂时只实现了读取cpu总温度,arm设备一般cpu簇共用一个温度传感器,后面再说
-func readCpuTemperature(reader FsReaderInterface) (float64, string) {
+func readCpuTemperature(reader FsReaderInterface) float64 {
 	raw, err := reader.ReadFile(procPaths.CpuTemp())
 	if err != nil {
-		return -1, model.Celsius
+		return -1
 	}
 	microCelsius, _ := strconv.Atoi(strings.TrimSpace(raw)) // 毫摄氏度
-	return float64(microCelsius) / 1000, model.Celsius
+	return float64(microCelsius) / 1000
 }
 
 func readCpuIdle(reader FsReaderInterface) (allCoreCycles uint64, allCoreIdle uint64, coresIdle []model.CpuSnapUnit, err error) {
@@ -42,9 +41,9 @@ func readCpuIdle(reader FsReaderInterface) (allCoreCycles uint64, allCoreIdle ui
 	if err != nil {
 		return 0, 0, coresIdle, err
 	}
-	lines := strings.Split(raw, "\n")
+	lines := strings.SplitSeq(raw, "\n")
 
-	for _, line := range lines {
+	for line := range lines {
 		if !strings.HasPrefix(line, "cpu") {
 			continue
 		}
@@ -176,7 +175,7 @@ func readLocalTimeZone(reader FsReaderInterface, runner CommandRunnerInterface) 
 		return result
 	}
 
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if !strings.HasPrefix(line, "option zonename") {
 			continue
@@ -239,7 +238,7 @@ func ReadPrivateIpv4Addresses(runner CommandRunnerInterface) (cidrs []string) {
 		return
 	}
 
-	for _, l := range strings.Split(raw, "\n") {
+	for l := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(l)
 		if len(fields) < 4 {
 			continue
@@ -284,7 +283,7 @@ func readNetworkInterfaceIpAddress(runner CommandRunnerInterface, interfaces map
 		return
 	}
 
-	for _, l := range strings.Split(raw, "\n") {
+	for l := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(l)
 		if len(fields) < 4 {
 			continue
@@ -324,7 +323,7 @@ func readDns(reader FsReaderInterface) []string {
 	if err != nil {
 		return dns
 	}
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		if !strings.HasPrefix(line, "nameserver") {
 			continue
 		}
@@ -343,7 +342,7 @@ func readDefaultGateway(reader FsReaderInterface) string {
 	if err != nil {
 		return model.StringDefault
 	}
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 4 {
 			continue
@@ -371,7 +370,7 @@ func readDiskUsage(reader FsReaderInterface, devices map[string]*model.StorageDe
 		return
 	}
 
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 3 {
 			continue
@@ -402,8 +401,12 @@ func readDiskUsage(reader FsReaderInterface, devices map[string]*model.StorageDe
 			continue
 		}
 
-		total := stat.Blocks * uint64(stat.Bsize)
-		free := stat.Bfree * uint64(stat.Bsize)
+		if stat.Bsize <= 0 {
+			continue
+		}
+		blockSize := uint64(stat.Bsize)
+		total := stat.Blocks * blockSize
+		free := stat.Bfree * blockSize
 		used := total - free
 
 		if total == 0 {
@@ -447,7 +450,7 @@ func readDiskIoStats(
 			Write: model.MetricUnit{Value: 0, Unit: model.BSecond},
 		}
 	}
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		fields := strings.Fields(line)
 		if len(fields) < 14 {
 			continue
@@ -523,7 +526,7 @@ func ReadNetworkMetric(
 	totalRxRateNow := 0.0
 	totalTxRateNow := 0.0
 
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		if !strings.Contains(line, ":") {
 			continue
 		}
@@ -595,13 +598,13 @@ func ReadCpuMetric(reader FsReaderInterface, lastSnap *model.CpuSnap) model.CpuM
 	}
 
 	totalUsage, coresUsage := readTotalCpuUsage(reader, lastSnap)
-	temperature, temperatureUnit := readCpuTemperature(reader)
+	temperature := readCpuTemperature(reader)
 
 	var tempMetric *model.MetricUnit
 	if temperature >= 0 {
 		tempMetric = &model.MetricUnit{
 			Value: temperature,
-			Unit:  temperatureUnit,
+			Unit:  model.Celsius,
 		}
 	}
 
@@ -637,7 +640,7 @@ func ReadMemoryMetric(reader FsReaderInterface) model.MemoryMetric {
 
 	raw, _ := reader.ReadFile(procPaths.SystemMemoryInfo())
 	var total, avail, free uint64
-	for _, l := range strings.Split(raw, "\n") {
+	for l := range strings.SplitSeq(raw, "\n") {
 		f := strings.Fields(l)
 		if len(f) < 2 {
 			continue

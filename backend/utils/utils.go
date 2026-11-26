@@ -4,15 +4,25 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"math"
 	"net/netip"
 	"openwrt-diskio-api/backend/model"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/vishvananda/netlink"
 )
+
+func SecondsToDuration(seconds uint) time.Duration {
+	const maxSeconds = uint(math.MaxInt64 / int64(time.Second))
+	if seconds > maxSeconds {
+		return time.Duration(math.MaxInt64)
+	}
+	return time.Duration(int64(seconds)) * time.Second // #nosec G115 -- clamped to maxSeconds
+}
 
 var iecScaleMultipliers = []float64{
 	float64(humanize.Byte),
@@ -101,21 +111,18 @@ func SumUint64(slice []string) (uint64, error) {
 }
 
 func CalculateCpuUsage(nowCpuCycles uint64, lastCpuCycles uint64, nowCpuIdle uint64, lastCpuIdle uint64) (cpuUsage float64) {
-	totalDelta := int64(nowCpuCycles) - int64(lastCpuCycles)
-
-	if totalDelta <= 0 {
+	if nowCpuCycles <= lastCpuCycles || nowCpuIdle <= lastCpuIdle {
 		return 0.0
 	}
-	idleDelta := int64(nowCpuIdle) - int64(lastCpuIdle)
-	if idleDelta <= 0 {
+	totalDelta := nowCpuCycles - lastCpuCycles
+	idleDelta := nowCpuIdle - lastCpuIdle
+	if idleDelta >= totalDelta {
 		return 0.0
 	}
 	cpuUsage = (1.0 - float64(idleDelta)/float64(totalDelta)) * 100
-
 	if cpuUsage < 0 {
 		return 0.0
 	}
-
 	return cpuUsage
 }
 
@@ -175,7 +182,7 @@ func GetInterfaceIpv4Info(interfaceName string) (addr netip.Addr, prefix netip.P
 	// addrList[0].IP 是自身 IP，addrList[0].Mask 是掩码
 	ip, err := netip.ParseAddr(addrList[0].IP.String())
 	if err != nil {
-		return addr, prefix, fmt.Errorf("Get invalid ipv4 address from interface %q : %v", interfaceName, err)
+		return addr, prefix, fmt.Errorf("get invalid ipv4 address from interface %q : %v", interfaceName, err)
 	}
 	ones, _ := addrList[0].Mask.Size()
 

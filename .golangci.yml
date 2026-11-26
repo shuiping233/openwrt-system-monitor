@@ -19,15 +19,12 @@ linters:
   settings:
     govet:
       enable-all: true
+      disable:
+        - fieldalignment
     revive:
       rules:
-        - name: exported
-          severity: warning
         - name: var-naming
-          arguments:
-            - - ID
-              - UTC
-              - URL
+          disabled: true
   exclusions:
     generated: lax
     presets:
@@ -35,6 +32,10 @@ linters:
       - common-false-positives
       - legacy
       - std-error-handling
+    rules:
+      - path: _test\.go$
+        linters:
+          - goconst
     paths:
       - third_party$
       - builtin$

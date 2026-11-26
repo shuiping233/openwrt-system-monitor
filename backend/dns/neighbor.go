@@ -85,11 +85,11 @@ func (ns *NeighborService) Reload() error {
 
 	v4, err := netlink.NeighList(0, netlink.FAMILY_V4)
 	if err != nil {
-		return fmt.Errorf("Get ipv4 neigh list failed: %w", err)
+		return fmt.Errorf("get ipv4 neigh list failed: %w", err)
 	}
 	v6, err := netlink.NeighList(0, netlink.FAMILY_V6)
 	if err != nil {
-		return fmt.Errorf("Get ipv6 neigh list failed: %w", err)
+		return fmt.Errorf("get ipv6 neigh list failed: %w", err)
 	}
 
 	for _, n := range append(v4, v6...) {

@@ -3,7 +3,9 @@ package metric
 import (
 	"context"
 	"log"
+	"maps"
 	"openwrt-diskio-api/backend/model"
+	"openwrt-diskio-api/backend/utils"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -34,9 +36,7 @@ func (dms *DynamicMetricService) SetNetworkRoles(roles map[string]InterfaceRoleI
 	dms.rolesMu.Lock()
 	defer dms.rolesMu.Unlock()
 	copied := make(map[string]InterfaceRoleInfo, len(roles))
-	for k, v := range roles {
-		copied[k] = v
-	}
+	maps.Copy(copied, roles)
 	dms.networkRoles = copied
 }
 
@@ -61,7 +61,7 @@ func (dms *DynamicMetricService) Run(ctx context.Context) {
 		Interfaces: map[string]model.NetSnapUnit{},
 	}
 	updateIntervalSecond := dms.UpdateInterval
-	tickDuration := time.Duration(updateIntervalSecond) * time.Second
+	tickDuration := utils.SecondsToDuration(updateIntervalSecond)
 	reader := dms.reader
 	isRunning := true
 	ticker := time.NewTicker(tickDuration)

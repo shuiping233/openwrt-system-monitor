@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 package metric
 
@@ -10,6 +9,7 @@ import (
 	"time"
 
 	"openwrt-diskio-api/backend/model"
+	"openwrt-diskio-api/backend/utils"
 )
 
 type snapshotEntry struct {
@@ -74,7 +74,7 @@ func (b *BackgroundService) UpdateStaticMetric() {
 
 	b.setSnapshot(
 		model.JsonCacheKeyStaticMetric,
-		time.Duration(updateInterval)*time.Second,
+		utils.SecondsToDuration(updateInterval),
 		&model.StaticMetric{
 			Network: staticNetworkMetric,
 			System:  staticSystemMetric,
@@ -106,7 +106,7 @@ func (b *BackgroundService) UpdateDynamicMetric() {
 	dynamicMetric := b.dynamicMetricService.GetDynamicMetric()
 	b.setSnapshot(
 		model.JsonCacheKeyDynamicMetric,
-		time.Duration(b.UpdateDynamicMetricInterval)*time.Second,
+		utils.SecondsToDuration(b.UpdateDynamicMetricInterval),
 		dynamicMetric,
 	)
 }
@@ -149,7 +149,7 @@ func (b *BackgroundService) UpdateNetworkConnectionDetails() {
 
 	b.setSnapshot(
 		model.JsonCacheKeyNetworkConnectionMetric,
-		time.Duration(b.UpdateNetworkConnectionDetailsInterval)*time.Second,
+		utils.SecondsToDuration(b.UpdateNetworkConnectionDetailsInterval),
 		networkConnectionMetric,
 	)
 }

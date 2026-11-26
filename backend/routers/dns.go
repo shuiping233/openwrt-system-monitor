@@ -39,7 +39,7 @@ func RegisterDnsRoutes(api huma.API) {
 	}, func(ctx context.Context, input *DnsQueryInput) (*DnsQueryOutput, error) {
 		finalIps := make([]string, 0, len(input.IP))
 		for _, item := range input.IP {
-			for _, part := range strings.Split(item, ",") {
+			for part := range strings.SplitSeq(item, ",") {
 				if trimmed := strings.TrimSpace(part); trimmed != "" {
 					finalIps = append(finalIps, trimmed)
 				}

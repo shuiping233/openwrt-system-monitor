@@ -47,5 +47,5 @@ func FileServer(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/octet-stream")
 	}
 
-	w.Write(data)
+	_, _ = w.Write(data) // #nosec G705 -- embedded pre-compressed static asset served with explicit Content-Type
 }

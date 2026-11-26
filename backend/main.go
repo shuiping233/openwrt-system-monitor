@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 //go:generate bpf2go -target bpf -output-dir ./pkg/ebpf -go-package ebpf Bpf ./ebpf/monitor.c -- -I/usr/include/bpf
 
@@ -20,12 +19,6 @@ import (
 	"openwrt-diskio-api/backend/model"
 	"openwrt-diskio-api/backend/routers"
 )
-
-func PrettyExit(httpServer *http.Server) {
-	sigChan := make(chan os.Signal, 1)
-	signal.Notify(sigChan, syscall.SIGINT, syscall.SIGTERM)
-	<-sigChan
-}
 
 func main() {
 	log.SetOutput(os.Stdout)

@@ -34,7 +34,7 @@ func (tt *TestTempFile) PrepareTempFile(t *testing.T, data string) (filepath str
 }
 
 func (t *TestTempFile) CleanUp() {
-	afero.NewOsFs().RemoveAll(UtTestDirPath)
+	_ = afero.NewOsFs().RemoveAll(UtTestDirPath)
 }
 
 func TestReaderReadFile(t *testing.T) {
@@ -66,7 +66,7 @@ func TestReaderOpen(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Equal(t, testText, string(buffer))
 
-	readCloser, err = reader.Open("/path/notExist")
+	_, err = reader.Open("/path/notExist")
 	assert.Error(t, err)
 }
 

@@ -1,5 +1,4 @@
 //go:build linux
-// +build linux
 
 package metric
 
@@ -15,7 +14,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const firewallConfigPath = "/etc/config/firewall"
+const (
+	firewallConfigPath = "/etc/config/firewall"
+	primaryLanBridge   = "br-lan"
+)
 
 type InterfaceRoleInfo struct {
 	Role           model.InterfaceRole
@@ -255,7 +257,7 @@ func DetectNetworkRoles(
 		}
 		if IsVirtualInterface(name, linkTypes[name]) {
 			info.Role = model.InterfaceRoleVirtual
-		} else if info.IsBridge || linkHasPrivate[name] || name == "br-lan" {
+		} else if info.IsBridge || linkHasPrivate[name] || name == primaryLanBridge {
 			info.Role = model.InterfaceRoleLan
 		}
 		roles[name] = info
@@ -288,8 +290,8 @@ func DetectNetworkRoles(
 
 	sort.Slice(lanList, func(i, j int) bool {
 		a, b := lanList[i], lanList[j]
-		if a == "br-lan" || b == "br-lan" {
-			return a == "br-lan"
+		if a == primaryLanBridge || b == primaryLanBridge {
+			return a == primaryLanBridge
 		}
 		ia, ib := roles[a], roles[b]
 		if ia.IsBridge != ib.IsBridge {
@@ -309,7 +311,7 @@ func SelectPrimaryLanInterface(roles NetworkRolesResult) string {
 	if len(roles.LanInterfaces) > 0 {
 		return roles.LanInterfaces[0]
 	}
-	return "br-lan"
+	return primaryLanBridge
 }
 
 func IsVirtualInterface(name, linkType string) bool {
@@ -344,7 +346,8 @@ func IsVirtualInterface(name, linkType string) bool {
 func isHexString(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+		isHex := (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')
+		if !isHex {
 			return false
 		}
 	}
@@ -430,7 +433,7 @@ func parseFirewallConfigText(raw string, out map[string]model.InterfaceRole) {
 		}
 	}
 
-	for _, line := range strings.Split(raw, "\n") {
+	for line := range strings.SplitSeq(raw, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
