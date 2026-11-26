@@ -19,7 +19,13 @@ import {
 } from "../../api/types";
 import { useDnsResolver } from "../../composables/useDnsResolver";
 import { useSettings } from "../../composables/useSettings";
-import { checkboxBase, cn, throughputToneClass } from "../../lib/ui";
+import {
+  checkboxBase,
+  cn,
+  metricSubValue,
+  metricTableCell,
+  throughputToneClass,
+} from "../../lib/ui";
 import { formatDataBytes, formatIOBytes, formatMetric } from "../../utils/convert";
 import PaginationControls from "../PaginationControls.vue";
 import AppBadge from "../ui/AppBadge.vue";
@@ -109,7 +115,11 @@ const columns = [
       const row = info.row.original;
       const host = getCachedHostname(row.ip);
       const display = formatIpDisplay(row.ip, row.ipFamily, host, true);
-      return h("span", { class: "font-mono text-secondary-foreground", title: row.ip }, display);
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-secondary-foreground"), title: row.ip },
+        display,
+      );
     },
   }),
   columnHelper.accessor("totalThroughputBytes", {
@@ -117,7 +127,11 @@ const columns = [
     header: "总实时速率",
     cell: (info) => {
       const m = info.row.original.totalThroughput;
-      return h("span", { class: "font-mono text-card-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-card-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("uploadThroughputBytes", {
@@ -125,7 +139,11 @@ const columns = [
     header: "实时上行",
     cell: (info) => {
       const m = info.row.original.uploadThroughput;
-      return h("span", { class: "font-mono text-up-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-up-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("downloadThroughputBytes", {
@@ -133,7 +151,11 @@ const columns = [
     header: "实时下行",
     cell: (info) => {
       const m = info.row.original.downloadThroughput;
-      return h("span", { class: "font-mono text-down-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-down-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("totalTrafficBytes", {
@@ -141,7 +163,11 @@ const columns = [
     header: "累计上下行流量",
     cell: (info) => {
       const m = info.row.original.totalTraffic;
-      return h("span", { class: "font-mono text-card-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-card-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("totalUploadBytes", {
@@ -149,7 +175,11 @@ const columns = [
     header: "累计上行流量",
     cell: (info) => {
       const m = info.row.original.totalUpload;
-      return h("span", { class: "font-mono text-up-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-up-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("totalDownloadBytes", {
@@ -157,7 +187,11 @@ const columns = [
     header: "累计下行流量",
     cell: (info) => {
       const m = info.row.original.totalDownload;
-      return h("span", { class: "font-mono text-down-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-down-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor((row) => row.uploadPkts.value, {
@@ -165,7 +199,11 @@ const columns = [
     header: "每秒上行包数",
     cell: (info) => {
       const m = info.row.original.uploadPkts;
-      return h("span", { class: "font-mono text-up-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-up-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor((row) => row.downloadPkts.value, {
@@ -173,7 +211,11 @@ const columns = [
     header: "每秒下行包数",
     cell: (info) => {
       const m = info.row.original.downloadPkts;
-      return h("span", { class: "font-mono text-down-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-down-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor((row) => row.totalPkts.value, {
@@ -181,24 +223,33 @@ const columns = [
     header: "每秒总数据包数",
     cell: (info) => {
       const m = info.row.original.totalPkts;
-      return h("span", { class: "font-mono text-card-foreground" }, formatMetric(m.value, m.unit));
+      return h(
+        "span",
+        { class: cn(metricTableCell, "text-card-foreground") },
+        formatMetric(m.value, m.unit),
+      );
     },
   }),
   columnHelper.accessor("tcpCount", {
     id: "tcp",
     header: "TCP 活跃流数",
-    cell: (info) => h("span", { class: "font-mono text-info" }, String(info.getValue())),
+    cell: (info) => h("span", { class: cn(metricTableCell, "text-info") }, String(info.getValue())),
   }),
   columnHelper.accessor("udpCount", {
     id: "udp",
     header: "UDP 活跃流数",
     cell: (info) =>
-      h("span", { class: "font-mono text-chart-accent-violet" }, String(info.getValue())),
+      h(
+        "span",
+        { class: cn(metricTableCell, "text-chart-accent-violet") },
+        String(info.getValue()),
+      ),
   }),
   columnHelper.accessor("otherCount", {
     id: "other",
     header: "其他活跃流数",
-    cell: (info) => h("span", { class: "font-mono text-card-foreground" }, String(info.getValue())),
+    cell: (info) =>
+      h("span", { class: cn(metricTableCell, "text-card-foreground") }, String(info.getValue())),
   }),
 ];
 
@@ -493,12 +544,7 @@ onUnmounted(() => {
                   </div>
                   <span
                     v-if="headerSummary(header.column.id)"
-                    :class="
-                      cn(
-                        'font-mono font-semibold text-xs',
-                        headerSummary(header.column.id)?.toneClass,
-                      )
-                    "
+                    :class="cn(metricSubValue, headerSummary(header.column.id)?.toneClass)"
                   >
                     {{ headerSummary(header.column.id)?.text }}
                   </span>

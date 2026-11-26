@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import type { DynamicMetric, StaticMetric } from "../../api/types";
+import { cn, metricHeroValue, metricValue } from "../../lib/ui";
 import { formatMetricUnit, formatValue } from "../../utils/convert";
 import AppBadge from "../ui/AppBadge.vue";
 import AppCard from "../ui/AppCard.vue";
@@ -34,10 +35,10 @@ const tempToneClass = computed(() => {
         <span>CPU 温度</span>
       </div>
       <div class="flex justify-between items-baseline mt-1">
-        <div class="text-xl font-bold font-mono">
+        <div :class="metricHeroValue">
           {{ formatMetricUnit(dynamic.cpu.total.usage) }}
         </div>
-        <div class="text-xl font-bold font-mono">
+        <div :class="metricHeroValue">
           <span :class="tempToneClass">
             {{
               formatValue(dynamic.cpu.total.temperature?.value, dynamic.cpu.total.temperature?.unit)
@@ -54,14 +55,14 @@ const tempToneClass = computed(() => {
     <!-- Memory -->
     <AppCard v-if="dynamic?.memory" hover>
       <div class="text-muted-foreground text-sm mb-1">内存使用率</div>
-      <div class="flex justify-between items-baseline mt-1">
-        <div class="text-xl font-bold font-mono">
+      <div class="flex flex-wrap justify-between items-baseline gap-x-2 mt-1">
+        <div :class="metricHeroValue">
           {{ formatMetricUnit(dynamic.memory.used_percent) }}
         </div>
-        <div class="text-right text-sm font-mono">
-          <span class="font-bold">{{ formatMetricUnit(dynamic.memory.used) }}</span>
-          <span class="text-muted-foreground mx-1">/</span>
-          <span class="font-bold">{{ formatMetricUnit(dynamic.memory.total) }}</span>
+        <div :class="cn('text-right', metricValue)">
+          <span>{{ formatMetricUnit(dynamic.memory.used) }}</span>
+          <span class="text-muted-foreground font-normal mx-1">/</span>
+          <span>{{ formatMetricUnit(dynamic.memory.total) }}</span>
         </div>
       </div>
       <ProgressBar class="mt-3" :value="dynamic.memory.used_percent.value" />
@@ -75,13 +76,13 @@ const tempToneClass = computed(() => {
       </div>
       <div class="flex items-center justify-between">
         <span class="text-up text-sm">↑ 上行</span>
-        <span class="text-xl font-bold font-mono text-up">
+        <span :class="cn(metricHeroValue, 'text-up')">
           {{ formatMetricUnit(wan.outgoing) }}
         </span>
       </div>
       <div class="flex items-center justify-between mt-1">
         <span class="text-down text-sm">↓ 下行</span>
-        <span class="text-xl font-bold font-mono text-down">
+        <span :class="cn(metricHeroValue, 'text-down')">
           {{ formatMetricUnit(wan.incoming) }}
         </span>
       </div>
@@ -92,13 +93,13 @@ const tempToneClass = computed(() => {
       <div class="text-muted-foreground text-sm mb-2">总网卡流量</div>
       <div class="flex items-center justify-between">
         <span class="text-up text-sm">↑ 上行</span>
-        <span class="text-xl font-bold font-mono text-up">
+        <span :class="cn(metricHeroValue, 'text-up')">
           {{ formatMetricUnit(dynamic.network.total.outgoing) }}
         </span>
       </div>
       <div class="flex items-center justify-between mt-1">
         <span class="text-down text-sm">↓ 下行</span>
-        <span class="text-xl font-bold font-mono text-down">
+        <span :class="cn(metricHeroValue, 'text-down')">
           {{ formatMetricUnit(dynamic.network.total.incoming) }}
         </span>
       </div>
@@ -109,11 +110,11 @@ const tempToneClass = computed(() => {
       <div class="flex flex-col justify-between h-full gap-2">
         <div class="flex items-center justify-between">
           <span class="text-muted-foreground text-sm">运行时间</span>
-          <span class="text-base font-bold font-mono">{{ dynamic?.system?.uptime || "--" }}</span>
+          <span :class="metricValue">{{ dynamic?.system?.uptime || "--" }}</span>
         </div>
         <div class="flex items-center justify-between">
           <span class="text-muted-foreground text-sm">主机名</span>
-          <span class="text-base font-bold font-mono">
+          <span :class="metricValue">
             {{ staticInfo?.system?.hostname || "--" }}
           </span>
         </div>

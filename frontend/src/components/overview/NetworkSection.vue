@@ -8,6 +8,7 @@ import type {
   StaticNetworkMetric,
 } from "../../api/types";
 import { useSettings } from "../../composables/useSettings";
+import { cn, metricSubValue } from "../../lib/ui";
 import { formatMetricUnit } from "../../utils/convert";
 import AppBadge from "../ui/AppBadge.vue";
 import AppCard from "../ui/AppCard.vue";
@@ -80,28 +81,28 @@ const mergedInterfaces = computed<MergedInterfaceCard[]>(() => {
           <h3 class="text-base font-bold">全局网络路由</h3>
           <AppBadge>Global</AppBadge>
         </div>
-        <div class="space-y-2 text-xs">
+        <div class="space-y-2 text-sm">
           <div class="flex justify-between gap-2">
             <span class="text-subtle-foreground shrink-0">默认网关:</span>
-            <span class="font-mono text-card-foreground">
+            <span :class="cn(metricSubValue, 'text-card-foreground')">
               {{ staticNetwork.global.gateway || "--" }}
             </span>
           </div>
           <div class="flex justify-between gap-2">
             <span class="text-subtle-foreground shrink-0">WAN 接口:</span>
-            <span class="font-mono text-up-foreground text-right">
+            <span :class="cn(metricSubValue, 'text-up-foreground text-right')">
               {{ staticNetwork.global.wan_interfaces.join(", ") || "--" }}
             </span>
           </div>
           <div class="flex justify-between gap-2">
             <span class="text-subtle-foreground shrink-0">LAN 接口:</span>
-            <span class="font-mono text-down-foreground text-right">
+            <span :class="cn(metricSubValue, 'text-down-foreground text-right')">
               {{ staticNetwork.global.lan_interfaces.join(", ") || "--" }}
             </span>
           </div>
           <div v-if="staticNetwork.global.dns.length > 0" class="flex justify-between gap-2">
             <span class="text-subtle-foreground shrink-0">DNS:</span>
-            <span class="font-mono text-card-foreground text-right">
+            <span :class="cn(metricSubValue, 'text-card-foreground text-right')">
               {{ staticNetwork.global.dns.join(", ") }}
             </span>
           </div>
@@ -119,21 +120,29 @@ const mergedInterfaces = computed<MergedInterfaceCard[]>(() => {
           </div>
         </div>
 
-        <div v-if="item.io" class="flex justify-between items-center font-mono text-sm mb-3">
-          <span class="text-down font-bold">↓ {{ formatMetricUnit(item.io.incoming) }}</span>
-          <span class="text-up font-bold">↑ {{ formatMetricUnit(item.io.outgoing) }}</span>
+        <div v-if="item.io" class="flex justify-between items-center mb-3">
+          <span :class="cn(metricSubValue, 'text-down')"
+            >↓ {{ formatMetricUnit(item.io.incoming) }}</span
+          >
+          <span :class="cn(metricSubValue, 'text-up')"
+            >↑ {{ formatMetricUnit(item.io.outgoing) }}</span
+          >
         </div>
 
         <div
           v-if="
             item.staticInfo && (item.staticInfo.ipv4.length > 0 || item.staticInfo.ipv6.length > 0)
           "
-          class="text-xs font-mono wrap-break-word space-y-1 pt-2 border-t border-border"
+          class="font-mono wrap-break-word space-y-1 pt-2 border-t border-border"
         >
-          <div v-for="ip in item.staticInfo.ipv4" :key="ip" class="text-card-foreground">
+          <div
+            v-for="ip in item.staticInfo.ipv4"
+            :key="ip"
+            class="text-sm tabular-nums text-card-foreground"
+          >
             {{ ip }}
           </div>
-          <div v-for="ip in item.staticInfo.ipv6" :key="ip" class="text-muted-foreground">
+          <div v-for="ip in item.staticInfo.ipv6" :key="ip" class="text-xs text-muted-foreground">
             {{ ip }}
           </div>
         </div>

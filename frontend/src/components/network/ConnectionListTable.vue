@@ -17,7 +17,7 @@ import type { NetworkConnection } from "../../api/types";
 import { useDnsResolver } from "../../composables/useDnsResolver";
 import { useSettings } from "../../composables/useSettings";
 import { useToast } from "../../composables/useToast";
-import { checkboxBase } from "../../lib/ui";
+import { checkboxBase, cn, metricTableCell } from "../../lib/ui";
 import { copyText } from "../../utils/clipboard";
 import { convertToBytes, formatMetric } from "../../utils/convert";
 import PaginationControls from "../PaginationControls.vue";
@@ -143,7 +143,10 @@ const columns = [
       const fullText = row.source_port > 0 ? `${display}:${row.source_port}` : display;
       return h(
         "span",
-        { class: "font-mono text-secondary-foreground", title: formatIpDisplay(ip, row.ip_family) },
+        {
+          class: cn(metricTableCell, "text-secondary-foreground"),
+          title: formatIpDisplay(ip, row.ip_family),
+        },
         fullText,
       );
     },
@@ -159,7 +162,10 @@ const columns = [
       const fullText = row.destination_port > 0 ? `${display}:${row.destination_port}` : display;
       return h(
         "span",
-        { class: "font-mono text-secondary-foreground", title: formatIpDisplay(ip, row.ip_family) },
+        {
+          class: cn(metricTableCell, "text-secondary-foreground"),
+          title: formatIpDisplay(ip, row.ip_family),
+        },
         fullText,
       );
     },
@@ -177,7 +183,7 @@ const columns = [
       const row = info.row.original;
       return h(
         "span",
-        { class: "text-secondary-foreground font-mono" },
+        { class: cn(metricTableCell, "text-secondary-foreground") },
         `${formatMetric(row.traffic.value, row.traffic.unit)} (${row.packets} Pkts.)`,
       );
     },

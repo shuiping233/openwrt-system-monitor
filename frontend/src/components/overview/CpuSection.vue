@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CpuMetric } from "../../api/types";
 import { useSettings } from "../../composables/useSettings";
+import { cn, metricSubValue, metricValue } from "../../lib/ui";
 import { formatMetricUnit } from "../../utils/convert";
 import AppCard from "../ui/AppCard.vue";
 import ProgressBar from "../ui/ProgressBar.vue";
@@ -25,8 +26,8 @@ const isOpen = () => getAccordion("overview_cpu", true);
     <div v-show="isOpen()" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
       <AppCard v-for="core in cpu.cores" :key="core.name" hover>
         <div class="flex justify-between mb-2">
-          <span class="text-base font-bold font-mono">{{ core.name }}</span>
-          <span class="text-base font-bold font-mono">{{ formatMetricUnit(core.usage) }}</span>
+          <span :class="metricValue">{{ core.name }}</span>
+          <span :class="metricValue">{{ formatMetricUnit(core.usage) }}</span>
         </div>
         <ProgressBar
           class="mb-2"
@@ -35,8 +36,11 @@ const isOpen = () => getAccordion("overview_cpu", true);
           tone="violet"
           :value="core.usage.value"
         />
-        <div v-if="core.temperature" class="text-xs text-subtle-foreground mt-2">
-          温度: {{ formatMetricUnit(core.temperature) }}
+        <div v-if="core.temperature" class="flex items-baseline gap-1.5 mt-2">
+          <span class="text-xs text-subtle-foreground">温度:</span>
+          <span :class="cn(metricSubValue, 'text-card-foreground')">
+            {{ formatMetricUnit(core.temperature) }}
+          </span>
         </div>
       </AppCard>
     </div>

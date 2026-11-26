@@ -50,6 +50,14 @@ export const offscreenTextarea = "fixed top-0 left-0 w-px h-px opacity-0 pointer
 export const checkboxBase =
   "w-4 h-4 rounded border-input text-primary-soft focus:ring-ring bg-secondary";
 
+export const metricHeroValue = "text-xl font-bold font-mono tabular-nums";
+
+export const metricValue = "text-base font-bold font-mono tabular-nums";
+
+export const metricSubValue = "text-sm font-bold font-mono tabular-nums";
+
+export const metricTableCell = "font-mono tabular-nums";
+
 export const throughputTone: Record<string, string> = {
   "B/S": "",
   "KB/S": "bg-secondary/40",
