@@ -93,6 +93,7 @@ func main() {
 	}()
 
 	routers.RunAllMetricService(ctx)
+	routers.StartDnsQueryService(ctx)
 
 	routers.RegisterAPIRoutes(mux, *enableOpenAPI)
 	routers.InitFs(frontend.WebEmb, frontend.FrontendDistPath)

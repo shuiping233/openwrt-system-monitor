@@ -29,6 +29,12 @@ func InitDnsQueryService(dnsServerIp string, dnsQueryTimeout time.Duration) {
 	)
 }
 
+func StartDnsQueryService(ctx context.Context) {
+	if dnsQueryService != nil {
+		dnsQueryService.Start(ctx)
+	}
+}
+
 func RegisterDnsRoutes(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "query-dns-ptr",

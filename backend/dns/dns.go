@@ -43,6 +43,13 @@ func NewDnsQueryService(dnsIp string, queryTimeout time.Duration) *DnsQueryServi
 	}
 }
 
+func (dqs *DnsQueryService) Start(ctx context.Context) {
+	if dqs == nil || dqs.neighborService == nil {
+		return
+	}
+	go dqs.neighborService.Run(ctx)
+}
+
 func (dqs *DnsQueryService) LookupAddr(ips []string) (model.DnsResult, error) {
 	return dqs.LookupAddrContext(context.Background(), ips)
 }
