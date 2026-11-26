@@ -9,7 +9,6 @@ before:
     - go mod tidy
     # - scripts/build-frontend.sh
     - bash -c "cd frontend && vp build --outDir ./dist/ --emptyOutDir"
-    
 
 builds:
   - id: diskio
@@ -26,14 +25,14 @@ builds:
       - -trimpath
     ldflags:
       - -s -w
-        
+
 archives:
   - formats: ["binary"]
 
 upx:
   - enabled: true
     compress: best
-    brute: true
+    # brute: true
 
 checksum:
   disable: true
