@@ -17,7 +17,7 @@ const isOpen = () => getAccordion("overview_storage", true);
 </script>
 
 <template>
-  <section v-if="storage && (storage.devices.length > 0 || storage.total)">
+  <section v-if="storage && ((storage.devices?.length ?? 0) > 0 || storage.total)">
     <SectionHeader
       :model-value="isOpen()"
       @update:model-value="setAccordion('overview_storage', $event)"

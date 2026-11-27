@@ -16,7 +16,7 @@ const isOpen = () => getAccordion("overview_cpu", true);
 </script>
 
 <template>
-  <section v-if="cpu && cpu.cores.length > 0" class="mt-8">
+  <section v-if="cpu && (cpu.cores?.length ?? 0) > 0" class="mt-8">
     <SectionHeader
       :model-value="isOpen()"
       @update:model-value="setAccordion('overview_cpu', $event)"

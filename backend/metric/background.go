@@ -209,15 +209,19 @@ func (b *BackgroundService) getSnapshot(key string) any {
 	return entry.Data
 }
 
-func (b *BackgroundService) GetDynamicMetric() *model.DynamicMetric {
-	if v, ok := b.getSnapshot(model.JsonCacheKeyDynamicMetric).(*model.DynamicMetric); ok && v != nil {
-		return v
-	}
+func newEmptyDynamicMetric() *model.DynamicMetric {
 	return &model.DynamicMetric{
 		Storage: model.StorageMetric{Devices: []model.StorageDeviceMetric{}},
 		Cpu:     model.CpuMetric{Cores: []model.CpuCoreMetric{}},
 		Network: model.NetworkMetric{Interfaces: []model.NetworkInterfaceIoMetric{}},
 	}
+}
+
+func (b *BackgroundService) GetDynamicMetric() *model.DynamicMetric {
+	if v, ok := b.getSnapshot(model.JsonCacheKeyDynamicMetric).(*model.DynamicMetric); ok && v != nil {
+		return v
+	}
+	return newEmptyDynamicMetric()
 }
 
 func (b *BackgroundService) GetStaticMetric() *model.StaticMetric {

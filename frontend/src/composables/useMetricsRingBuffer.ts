@@ -40,7 +40,7 @@ export class MetricRingStore {
       }
 
       const coreNames: string[] = [];
-      for (const core of dynamic.cpu.cores) {
+      for (const core of dynamic.cpu?.cores ?? []) {
         coreNames.push(core.name);
         this.append(`cpu_core_${core.name}`, now, core.usage.value, cutoff);
       }
@@ -73,7 +73,7 @@ export class MetricRingStore {
 
       const wanNames: string[] = [];
       const allIfaces: string[] = [];
-      for (const iface of dynamic.network.interfaces) {
+      for (const iface of dynamic.network?.interfaces ?? []) {
         allIfaces.push(iface.name);
         if (iface.role === "wan") wanNames.push(iface.name);
         this.append(
@@ -106,7 +106,7 @@ export class MetricRingStore {
       );
 
       const storageMeta: StorageMeta[] = [];
-      for (const dev of dynamic.storage.devices) {
+      for (const dev of dynamic.storage?.devices ?? []) {
         if (dev.read) {
           this.append(
             `storage_io_${dev.name}_read`,

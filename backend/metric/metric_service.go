@@ -16,20 +16,21 @@ type DynamicMetricService struct {
 	activeChan          chan struct{}
 	lastRequestTimeUnix int64
 	reader              FsReaderInterface
-	dynamicMetric       *model.DynamicMetric
+	dynamicMetric       atomic.Pointer[model.DynamicMetric]
 	rolesMu             sync.RWMutex
 	networkRoles        map[string]InterfaceRoleInfo
 }
 
 func NewDynamicMetricService(reader FsReaderInterface, updateInterval uint) *DynamicMetricService {
-	return &DynamicMetricService{
+	dms := &DynamicMetricService{
 		UpdateInterval:      updateInterval,
 		activeChan:          make(chan struct{}, 1),
 		lastRequestTimeUnix: time.Now().UnixNano(),
 		reader:              reader,
-		dynamicMetric:       &model.DynamicMetric{},
 		networkRoles:        map[string]InterfaceRoleInfo{},
 	}
+	dms.dynamicMetric.Store(newEmptyDynamicMetric())
+	return dms
 }
 
 func (dms *DynamicMetricService) SetNetworkRoles(roles map[string]InterfaceRoleInfo) {
@@ -103,18 +104,21 @@ func (dms *DynamicMetricService) Run(ctx context.Context) {
 			memoryMetric := ReadMemoryMetric(reader)
 			systemMetric := ReadSystemMetric(reader)
 
-			dms.dynamicMetric = &model.DynamicMetric{
+			dms.dynamicMetric.Store(&model.DynamicMetric{
 				Cpu:     cpuMetric,
 				Memory:  memoryMetric,
 				Network: networkMetric,
 				Storage: storageMetric,
 				System:  systemMetric,
-			}
+			})
 			prevTime = currTime
 		}
 	}
 }
 
 func (dms *DynamicMetricService) GetDynamicMetric() *model.DynamicMetric {
-	return dms.dynamicMetric
+	if v := dms.dynamicMetric.Load(); v != nil {
+		return v
+	}
+	return newEmptyDynamicMetric()
 }
