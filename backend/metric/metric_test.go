@@ -453,3 +453,48 @@ func TestReadNetworkMetric_RoleTaggedAndSorted(t *testing.T) {
 	assert.Equal(t, 3.0, res.Total.Incoming.Value)
 	assert.Equal(t, model.KbSecond, res.Total.Incoming.Unit)
 }
+
+func TestParseNetworkConnectionLine_StateAndOffload(t *testing.T) {
+	tests := []struct {
+		name      string
+		line      string
+		wantProto string
+		wantState string
+	}{
+		{
+			name:      "standard tcp state",
+			line:      "ipv4     2 tcp      6 95 TIME_WAIT src=192.168.0.236 dst=192.168.0.1 sport=55674 dport=5000 packets=6 bytes=426 src=192.168.0.1 dst=192.168.0.236 sport=5000 dport=55674 packets=5 bytes=3007 [ASSURED] mark=0 zone=0 use=2",
+			wantProto: "tcp",
+			wantState: "TIME_WAIT",
+		},
+		{
+			name:      "offloaded tcp omits state and marks OFFLOAD",
+			line:      "ipv4     2 tcp      6 src=192.168.0.22 dst=122.195.90.177 sport=55080 dport=7826 packets=2 bytes=92 src=122.195.90.177 dst=112.93.99.15 sport=7826 dport=55080 packets=12 bytes=1296 [OFFLOAD] mark=0 zone=0 use=3",
+			wantProto: "tcp",
+			wantState: "OFFLOAD",
+		},
+		{
+			name:      "offloaded udp marks OFFLOAD",
+			line:      "ipv4     2 udp     17 src=192.168.0.28 dst=8.134.220.175 sport=38332 dport=10091 packets=1 bytes=44 [UNREPLIED] src=8.134.220.175 dst=112.93.99.15 sport=10091 dport=38332 packets=0 bytes=0 [OFFLOAD] mark=0 zone=0 use=3",
+			wantProto: "udp",
+			wantState: "OFFLOAD",
+		},
+		{
+			name:      "regular udp keeps empty state",
+			line:      "ipv4     2 udp      17 54 src=192.168.0.249 dst=20.189.79.72 sport=123 dport=123 packets=1 bytes=76 src=20.189.79.72 dst=163.142.193.23 sport=123 dport=123 packets=1 bytes=76 mark=0 zone=0 use=2",
+			wantProto: "udp",
+			wantState: "",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			orig, reply := parseNetworkConnectionLine(tc.line)
+			if assert.NotNil(t, orig) && assert.NotNil(t, reply) {
+				assert.Equal(t, tc.wantProto, orig.protocol)
+				assert.Equal(t, tc.wantState, orig.state)
+				assert.Equal(t, tc.wantState, reply.state)
+			}
+		})
+	}
+}
