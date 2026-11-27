@@ -16,6 +16,8 @@ import (
 	"openwrt-diskio-api/backend/utils"
 )
 
+const conntrackOffloadFlag = "[OFFLOAD]"
+
 var (
 	procPaths = model.ProcfsPaths{}
 )
@@ -216,10 +218,10 @@ func parseNetworkConnectionLine(line string) (*rawConn, *rawConn) {
 	if fields[model.NetConnectionIndexState] != "" && !strings.Contains(fields[model.NetConnectionIndexState], "=") {
 		origin.state = fields[model.NetConnectionIndexState]
 		reply.state = fields[model.NetConnectionIndexState]
-	} else if slices.Contains(fields, "[OFFLOAD]") {
+	} else if slices.Contains(fields, conntrackOffloadFlag) {
 		// 开启 Flow Offload 时内核会跳过 TCP 状态字，仅保留 [OFFLOAD] 标记
-		origin.state = "OFFLOAD"
-		reply.state = "OFFLOAD"
+		origin.state = conntrackOffloadFlag
+		reply.state = conntrackOffloadFlag
 	}
 	// 剩下全部 key=value
 	for _, item := range fields {

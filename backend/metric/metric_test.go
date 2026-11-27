@@ -471,13 +471,13 @@ func TestParseNetworkConnectionLine_StateAndOffload(t *testing.T) {
 			name:      "offloaded tcp omits state and marks OFFLOAD",
 			line:      "ipv4     2 tcp      6 src=192.168.0.22 dst=122.195.90.177 sport=55080 dport=7826 packets=2 bytes=92 src=122.195.90.177 dst=112.93.99.15 sport=7826 dport=55080 packets=12 bytes=1296 [OFFLOAD] mark=0 zone=0 use=3",
 			wantProto: "tcp",
-			wantState: "OFFLOAD",
+			wantState: "[OFFLOAD]",
 		},
 		{
 			name:      "offloaded udp marks OFFLOAD",
 			line:      "ipv4     2 udp     17 src=192.168.0.28 dst=8.134.220.175 sport=38332 dport=10091 packets=1 bytes=44 [UNREPLIED] src=8.134.220.175 dst=112.93.99.15 sport=10091 dport=38332 packets=0 bytes=0 [OFFLOAD] mark=0 zone=0 use=3",
 			wantProto: "udp",
-			wantState: "OFFLOAD",
+			wantState: "[OFFLOAD]",
 		},
 		{
 			name:      "regular udp keeps empty state",
